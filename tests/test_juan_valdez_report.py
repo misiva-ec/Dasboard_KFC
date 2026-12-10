@@ -99,6 +99,63 @@ def test_fresh_sources_are_served_without_upstream_call(setup, monkeypatch):
         assert report.read_report(db, get_settings())["isStale"] is False
 
 
+def test_unexpected_empty_history_keeps_the_last_valid_data_and_date(setup, monkeypatch):
+    sessions, _ = setup
+    key, args = report.queries(report.default_periods())["meta_diario"]
+    monkeypatch.setattr(report, "_fetch", lambda *_: [{"campaign_id": "a", "spend": 42}])
+    report.refresh_source(get_settings(), "meta_diario", key, args)
+    with sessions() as db:
+        original_time = db.get(ReportSource, key).updated_at
+    monkeypatch.setattr(report, "_fetch", lambda *_: [])
+    report.refresh_source(get_settings(), "meta_diario", key, args, force=True)
+    with sessions() as db:
+        row = db.get(ReportSource, key)
+        assert row.failed and row.rows[0]["spend"] == 42
+        assert row.updated_at == original_time
+        warning = report.read_report_status(db, get_settings())["sourceWarnings"][0]
+        assert warning["source"] == "meta_diario" and warning["hasBackup"]
+
+
+def test_expired_rolling_activity_can_legitimately_become_empty(setup, monkeypatch):
+    sessions, _ = setup
+    key, args = report.queries(report.default_periods())["meta_cambios"]
+    monkeypatch.setattr(report, "_fetch", lambda *_: [{"activity_date_time": "2026-10-26"}])
+    report.refresh_source(get_settings(), "meta_cambios", key, args)
+    monkeypatch.setattr(report, "_fetch", lambda *_: [])
+    report.refresh_source(get_settings(), "meta_cambios", key, args, force=True)
+    with sessions() as db:
+        row = db.get(ReportSource, key)
+        assert row.rows == [] and not row.failed
+
+
+def test_partial_upstream_history_does_not_erase_old_campaign_days(setup, monkeypatch):
+    sessions, _ = setup
+    key, args = report.queries(report.default_periods())["meta_diario"]
+    original = [{"date": "2026-10-01", "campaign_id": "a", "spend": 42},
+                {"date": "2026-12-10", "campaign_id": "a", "spend": 10}]
+    monkeypatch.setattr(report, "_fetch", lambda *_: original)
+    report.refresh_source(get_settings(), "meta_diario", key, args)
+    monkeypatch.setattr(report, "_fetch", lambda *_: original[1:])
+    report.refresh_source(get_settings(), "meta_diario", key, args, force=True)
+    with sessions() as db:
+        row = db.get(ReportSource, key)
+        assert row.rows == original and row.failed
+
+
+def test_recent_attribution_changes_are_allowed_when_old_history_is_complete(setup, monkeypatch):
+    sessions, _ = setup
+    key, args = report.queries(report.default_periods())["meta_diario"]
+    original = [{"date": "2026-10-01", "campaign_id": "a", "spend": 42},
+                {"date": "2026-12-10", "campaign_id": "a", "spend": 10}]
+    monkeypatch.setattr(report, "_fetch", lambda *_: original)
+    report.refresh_source(get_settings(), "meta_diario", key, args)
+    monkeypatch.setattr(report, "_fetch", lambda *_: original[:1])
+    report.refresh_source(get_settings(), "meta_diario", key, args, force=True)
+    with sessions() as db:
+        row = db.get(ReportSource, key)
+        assert row.rows == original[:1] and not row.failed
+
+
 def test_failed_source_retries_have_cooldown(setup):
     sessions, _ = setup
     key, args = report.queries(report.default_periods())["meta_diario"]

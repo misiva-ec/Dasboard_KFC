@@ -182,6 +182,19 @@ def refresh_source(settings: Settings, dataset: str, key: str, args: dict, *, fo
                 return
             try:
                 rows = _fetch(settings, args)
+                if not rows and row and row.rows and "date_preset" not in args:
+                    # A fixed/running historical range cannot silently lose its
+                    # complete previous history. Rolling activity logs may expire.
+                    raise WindsorError("La fuente perdió su historial; se conserva el último corte.")
+                if row and row.rows and dataset in {"meta_diario", "tiktok_diario", "google_diario", "dv360_diario"}:
+                    # Recent attribution may change; older campaign/day coverage
+                    # must not vanish from a rolling report that starts in October.
+                    cutoff = (today() - timedelta(days=3)).isoformat()
+                    def coverage(values):
+                        return {(str(r["date"])[:10], str(r["campaign_id"])) for r in values
+                                if r.get("date") and r.get("campaign_id") and str(r["date"])[:10] < cutoff}
+                    if coverage(row.rows) - coverage(rows):
+                        raise WindsorError("Historial incompleto; se conserva el último corte.")
             except Exception as exc:
                 # WindsorClient redacts its API key, but no upstream body goes to clients.
                 logger.warning("Juan Valdez %s: %s", dataset, type(exc).__name__)

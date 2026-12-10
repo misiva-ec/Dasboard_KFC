@@ -36,6 +36,12 @@ responden sin esperar a Windsor. Elegir otras semanas prepara su corte aparte.
 Los fallos conservan el último corte de esa misma consulta, se indican en el
 reporte y tienen cinco minutos de espera antes de reintentar. Un resultado vacío
 válido se distingue de una fuente pendiente o fallida. No hay cifras simuladas.
+Un rango histórico que antes tenía filas no se sustituye por una respuesta vacía.
+Las cuatro fuentes diarias conservan además la cobertura por campaña y día de
+los datos anteriores a la ventana reciente de tres días. Si Windsor la pierde,
+el corte anterior y su fecha permanecen y la fuente marca un fallo visible.
+El historial de actividad con ventanas móviles de 28/45 días puede caducar
+legítimamente sin activar esta protección.
 Cada consulta solicita `refresh_since=3d` y `refresh_interval=15min` a Windsor;
 se verificaron las 24 fuentes con estos parámetros. Los datos recientes se
 revalidan según la disponibilidad del conector, sin prometer entrega instantánea.
