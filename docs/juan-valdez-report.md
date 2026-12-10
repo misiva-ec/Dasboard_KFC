@@ -1,0 +1,77 @@
+# Juan Valdez · reporte de performance
+
+Integra el ZIP `jv-dashboard-juan-valdez.zip` (diciembre de 2026) en MKP ONE. Incluye
+resumen de campañas, comparación semanal, creatividades y registro de optimizaciones.
+
+Las 24 consultas están fijadas en `app/data/juan_valdez_datasets.json`: el cliente
+solo puede elegir las cuatro fechas del comparativo, nunca campos, cuentas ni URLs.
+Se verificaron las 24 consultas con Windsor real el 10 de diciembre de 2026.
+Meta usa `7d_click,1d_view`; `select_accounts` limita cada conector a su cuenta.
+El alcance se consulta por periodo, sin sumar los alcances diarios o semanales.
+
+## Actualización y datos
+
+`app.juan_valdez_entrypoint:app` incorpora el router al servicio KFC existente.
+Crea únicamente las tablas aditivas `juan_valdez_report_sources` y
+`juan_valdez_report_entries`; reutiliza `juan_valdez_share` para conservar enlaces.
+La configuración y las credenciales se leen del `.env` del servidor.
+
+- `WINDSOR_API_KEY`: clave de servidor existente.
+- `JV_META_ACCOUNT_ID`: `301009121185984`.
+- `JV_TIKTOK_ACCOUNT_ID`: `7459827329586626561`.
+- `JV_GOOGLE_ACCOUNT_ID`: `235-008-6978`.
+- `JV_DV360_ACCOUNT_ID`: `702491183`.
+- `JV_META_ATTRIBUTION_WINDOW`: `7d_click,1d_view`.
+- `JV_REFRESH_CRON`: `0 */2 * * *` (UTC).
+- `JV_CACHE_TTL_SECONDS`: `10800`.
+
+Al iniciar se prepara el último comparativo completo de lunes a domingo según
+`America/Guayaquil`. Cada dos horas se refrescan las fuentes en segundo plano,
+con un máximo de tres consultas simultáneas. Los GET leen la base de datos y
+responden sin esperar a Windsor. Elegir otras semanas prepara su corte aparte.
+Los fallos conservan el último corte de esa misma consulta, se indican en el
+reporte y tienen cinco minutos de espera antes de reintentar. Un resultado vacío
+válido se distingue de una fuente pendiente o fallida. No hay cifras simuladas.
+
+Las notas y optimizaciones se guardan en la base de datos para todo el equipo.
+El enlace público permite leer; no permite refrescar manualmente ni escribir.
+Los nombres y correos de quienes modificaron campañas se omiten en la respuesta
+pública. Las respuestas usan `Cache-Control: no-store`.
+
+## API
+
+Privados, con el Bearer y los roles habituales del backend KFC:
+
+- `GET /api/juan-valdez/report`
+- `POST /api/juan-valdez/report/refresh` → `202`.
+- `POST /api/juan-valdez/report/share`
+- `DELETE /api/juan-valdez/report/share`
+- `POST /api/juan-valdez/report/entries`
+
+Público: `GET /api/public/juan-valdez/{token}/report`.
+
+Las fechas opcionales del GET son `a_desde`, `a_hasta`, `b_desde`, `b_hasta`.
+Se envían las cuatro o ninguna. `refresh` recibe esas cuatro fechas como JSON.
+Los registros reciben `{kind: "notes"|"optimizations", payload: {...}}`.
+Las consultas de fechas inválidas se rechazan y los enlaces revocados dan 404.
+
+## Despliegue
+
+Los cambios de este reporte en `main` ejecutan
+`.github/workflows/deploy-juan-valdez.yml`: pruebas en Python 3.11, subida SSH
+y despliegue con `docker-compose.juan-valdez.yml`. Los secretos SSH son
+`DEPLOY_SSH_HOST`, `DEPLOY_SSH_PORT`, `DEPLOY_SSH_USER`, `DEPLOY_SSH_PASSWORD`.
+Windsor y la base de datos conservan sus credenciales en el servidor.
+
+`scripts/deploy-juan-valdez.sh` sube exclusivamente los archivos del reporte;
+preserva los módulos KFC adicionales de producción, `.env` y la base de datos.
+Construye la imagen antes de sustituir el contenedor, verifica `/health` y el
+401 del endpoint privado y revierte a la imagen anterior si falla.
+
+Manualmente, desde el directorio del backend en el servidor:
+
+```sh
+docker compose -f docker-compose.yml -f docker-compose.juan-valdez.yml up -d --build --no-deps api
+```
+
+Validación: `pytest tests/test_juan_valdez_report.py -q`. No consulta Windsor.

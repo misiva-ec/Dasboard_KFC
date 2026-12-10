@@ -1,0 +1,76 @@
+name: Juan Valdez · pruebas y despliegue
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'app/juan_valdez_report*.py'
+      - 'app/juan_valdez_entrypoint.py'
+      - 'app/data/juan_valdez_datasets.json'
+      - 'tests/test_juan_valdez_report.py'
+      - 'docker-compose.juan-valdez.yml'
+      - 'scripts/deploy-juan-valdez.sh'
+      - '.github/workflows/deploy-juan-valdez.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: juan-valdez-backend-production
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: sqlite:///./test-report.db
+      AUTH_DISABLED: 'true'
+      SCHEDULER_ENABLED: 'false'
+      ALLOWED_ROLES: Planners,admin
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - run: pip install '.[test]'
+      - run: pytest tests/test_juan_valdez_report.py -q
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    env:
+      DEPLOY_SSH_HOST: ${{ secrets.DEPLOY_SSH_HOST }}
+      DEPLOY_SSH_PORT: ${{ secrets.DEPLOY_SSH_PORT }}
+      DEPLOY_SSH_USER: ${{ secrets.DEPLOY_SSH_USER }}
+      DEPLOY_SSH_PASSWORD: ${{ secrets.DEPLOY_SSH_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Preparar acceso SSH
+        run: |
+          set -euo pipefail
+          test -n "$DEPLOY_SSH_HOST" && test -n "$DEPLOY_SSH_USER" && test -n "$DEPLOY_SSH_PASSWORD"
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          cat > "$RUNNER_TEMP/jv-askpass" <<'ASKPASS'
+          #!/bin/sh
+          printf '%s\n' "$DEPLOY_SSH_PASSWORD"
+          ASKPASS
+          chmod 700 "$RUNNER_TEMP/jv-askpass"
+      - name: Subir y verificar el reporte
+        env:
+          SSH_ASKPASS_REQUIRE: force
+          DISPLAY: ':0'
+        run: |
+          set -euo pipefail
+          export SSH_ASKPASS="$RUNNER_TEMP/jv-askpass"
+          stage="/tmp/mkp-jv-release-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          tar -czf "$RUNNER_TEMP/report.tgz" \
+            app/juan_valdez_entrypoint.py app/juan_valdez_report*.py \
+            app/data/juan_valdez_datasets.json docker-compose.juan-valdez.yml \
+            scripts/deploy-juan-valdez.sh
+          ssh_opts=(-p "${DEPLOY_SSH_PORT:-22}" -o StrictHostKeyChecking=accept-new -o NumberOfPasswordPrompts=1 -o ConnectTimeout=15)
+          ssh "${ssh_opts[@]}" "$DEPLOY_SSH_USER@$DEPLOY_SSH_HOST" \
+            "umask 077; mkdir -p '$stage'; tar -xzf - -C '$stage'" < "$RUNNER_TEMP/report.tgz"
+          ssh "${ssh_opts[@]}" "$DEPLOY_SSH_USER@$DEPLOY_SSH_HOST" \
+            "bash '$stage/scripts/deploy-juan-valdez.sh' '$stage'"
