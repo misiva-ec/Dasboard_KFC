@@ -7,7 +7,8 @@ on:
       - 'app/juan_valdez_report*.py'
       - 'app/juan_valdez_entrypoint.py'
       - 'app/data/juan_valdez_datasets.json'
-      - 'tests/test_juan_valdez_report.py'
+      - 'app/data/juan_valdez_campaigns.json'
+      - 'tests/test_juan_valdez_report*.py'
       - 'docker-compose.juan-valdez.yml'
       - 'scripts/deploy-juan-valdez.sh'
       - '.github/workflows/deploy-juan-valdez.yml'
@@ -34,7 +35,7 @@ jobs:
         with:
           python-version: '3.11'
       - run: pip install '.[test]'
-      - run: pytest tests/test_juan_valdez_report.py -q
+      - run: pytest tests/test_juan_valdez_report.py tests/test_juan_valdez_report_analysis.py -q
 
   deploy:
     needs: test
@@ -67,7 +68,7 @@ jobs:
           stage="/tmp/mkp-jv-release-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           tar -czf "$RUNNER_TEMP/report.tgz" \
             app/juan_valdez_entrypoint.py app/juan_valdez_report*.py \
-            app/data/juan_valdez_datasets.json docker-compose.juan-valdez.yml \
+            app/data/juan_valdez_datasets.json app/data/juan_valdez_campaigns.json docker-compose.juan-valdez.yml \
             scripts/deploy-juan-valdez.sh
           ssh_opts=(-p "${DEPLOY_SSH_PORT:-22}" -o StrictHostKeyChecking=accept-new -o NumberOfPasswordPrompts=1 -o ConnectTimeout=15)
           ssh "${ssh_opts[@]}" "$DEPLOY_SSH_USER@$DEPLOY_SSH_HOST" \

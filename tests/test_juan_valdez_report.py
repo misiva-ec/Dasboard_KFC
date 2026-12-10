@@ -12,7 +12,7 @@ from app.config import get_settings
 from app.database import get_db
 from app.juan_valdez_entrypoint import app
 from app import juan_valdez_report as report
-from app.juan_valdez_report_models import ReportEntry, ReportSource, share_metadata
+from app.juan_valdez_report_models import ReportEntry, ReportSource, ReportWeeklyAnalysis, share_metadata
 from app.models import utcnow
 from app.windsor import WindsorError
 
@@ -20,7 +20,7 @@ from app.windsor import WindsorError
 @pytest.fixture()
 def setup(monkeypatch):
     engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
-    for table in (ReportSource.__table__, ReportEntry.__table__):
+    for table in (ReportSource.__table__, ReportEntry.__table__, ReportWeeklyAnalysis.__table__):
         table.create(engine)
     share_metadata.create_all(engine)
     sessions = sessionmaker(engine)
@@ -283,3 +283,28 @@ def test_windsor_requests_revalidate_recent_data_at_the_supported_interval(setup
     report._fetch(get_settings(), args)
     assert requested[0]["refresh_since"] == "3d"
     assert requested[0]["refresh_interval"] == "15min"
+
+
+def test_cached_weekly_readings_are_reused_and_completion_updates_status(setup, monkeypatch):
+    from app import juan_valdez_report_analysis as analysis
+    sessions, _ = setup
+    seed(sessions)
+    options = analysis.AnalysisOptions(_env_file=None, JV_ANALYSIS_ENABLED=True, JV_AI_MODEL='test-model')
+    monkeypatch.setattr(analysis, 'analysis_options', lambda: options)
+    queued = []
+    monkeypatch.setattr(analysis, 'queue_analysis', lambda *args: queued.append(args))
+    with sessions() as db:
+        first = report.read_report(db, get_settings())
+        assert queued and first['weeklyOptimizations']['analysis']['status'] == 'pending'
+        context, fingerprint = queued[-1]
+        db.add(ReportWeeklyAnalysis(week_start=context['weekStart'], fingerprint=fingerprint, readings={},
+            model='test-model', data_through=context['dataThrough'], generated_at=utcnow()))
+        db.commit()
+        queued.clear()
+        complete = report.read_report(db, get_settings())
+        assert complete['weeklyOptimizations']['analysis']['status'] == 'ready'
+        assert not queued
+        assert complete['revision'] != first['revision']
+        status = report.read_report_status(db, get_settings())
+        assert status['revision'] == complete['revision']
+        assert 'weeklyOptimizations' not in status

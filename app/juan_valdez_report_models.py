@@ -31,6 +31,19 @@ class ReportEntry(Base):
     created_by: Mapped[Optional[str]] = mapped_column(String(128))
 
 
+class ReportWeeklyAnalysis(Base):
+    __tablename__ = "juan_valdez_report_weekly_analysis"
+
+    week_start: Mapped[str] = mapped_column(String(10), primary_key=True)
+    fingerprint: Mapped[Optional[str]] = mapped_column(String(64))
+    readings: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)
+    data_through: Mapped[Optional[str]] = mapped_column(String(10))
+    model: Mapped[Optional[str]] = mapped_column(String(80))
+    generated_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    checked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    failed: Mapped[bool] = mapped_column(default=False)
+
+
 # Core metadata lets this report reuse existing links even in deployments whose
 # legacy ORM does not yet declare JuanValdezShare.
 share_metadata = MetaData()

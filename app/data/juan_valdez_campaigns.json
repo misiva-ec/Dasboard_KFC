@@ -1,0 +1,200 @@
+{
+  "120250368201820629": {
+    "plataforma": "Meta",
+    "flow": "Día del Café",
+    "linea": "Views / ThruPlay",
+    "objetivo": "Video Views"
+  },
+  "1877599562012802": {
+    "plataforma": "TikTok",
+    "flow": "Día del Café",
+    "linea": "Views (Spark Ad)",
+    "objetivo": "Video Views"
+  },
+  "120250427660480629": {
+    "plataforma": "Meta",
+    "flow": "Nuevas Aperturas",
+    "linea": "Formulario – Ciudades",
+    "objetivo": "Leads"
+  },
+  "120250428038890629": {
+    "plataforma": "Meta",
+    "flow": "Nuevas Aperturas",
+    "linea": "Formulario – UIO/GYE",
+    "objetivo": "Leads"
+  },
+  "120250540491040629": {
+    "plataforma": "Meta",
+    "flow": "APP – Promos Exclusivas",
+    "linea": "Paraguas – Impresiones",
+    "objetivo": "Alcance"
+  },
+  "120250542174410629": {
+    "plataforma": "Meta",
+    "flow": "APP – Promos Exclusivas",
+    "linea": "Ofertas QR – Clicks",
+    "objetivo": "Tráfico"
+  },
+  "120250543825960629": {
+    "plataforma": "Meta",
+    "flow": "APP – Promos Exclusivas",
+    "linea": "Descargas – Ciudades principales",
+    "objetivo": "Descargas APP"
+  },
+  "120250544237830629": {
+    "plataforma": "Meta",
+    "flow": "APP – Promos Exclusivas",
+    "linea": "Descargas – Ciudades secundarias",
+    "objetivo": "Descargas APP"
+  },
+  "120250543477710629": {
+    "plataforma": "Meta",
+    "flow": "APP – Promos Exclusivas",
+    "linea": "P&R – Begin Checkout",
+    "objetivo": "Conversiones APP"
+  },
+  "120250543858020629": {
+    "plataforma": "Meta",
+    "flow": "APP – Promos Exclusivas",
+    "linea": "P&R – Purchase",
+    "objetivo": "Conversiones APP"
+  },
+  "17732188444": {
+    "plataforma": "Google Ads",
+    "flow": "APP – Promos Exclusivas",
+    "linea": "UAC Descargas – Ciudades principales",
+    "objetivo": "Descargas APP"
+  },
+  "24363087830": {
+    "plataforma": "Google Ads",
+    "flow": "APP – Promos Exclusivas",
+    "linea": "UAC Descargas – Ciudades secundarias",
+    "objetivo": "Descargas APP"
+  },
+  "1878500366306914": {
+    "plataforma": "TikTok",
+    "flow": "APP – Promos Exclusivas",
+    "linea": "Descargas (Spark Ad)",
+    "objetivo": "Descargas APP"
+  },
+  "120250923573030629": {
+    "plataforma": "Meta",
+    "flow": "Campaña de Marca",
+    "linea": "Notoriedad – Impresiones",
+    "objetivo": "Alcance"
+  },
+  "1880404383281410": {
+    "plataforma": "TikTok",
+    "flow": "Campaña de Marca",
+    "linea": "Notoriedad – Impresiones",
+    "objetivo": "Alcance"
+  },
+  "57699888": {
+    "plataforma": "DV360",
+    "flow": "Campaña de Marca",
+    "linea": "YouTube / Bumper – Impresiones",
+    "objetivo": "Alcance"
+  },
+  "120250924282560629": {
+    "plataforma": "Meta",
+    "flow": "Campaña de Marca",
+    "linea": "Store Visit",
+    "objetivo": "Store Visit"
+  },
+  "120250628196130629": {
+    "plataforma": "Meta",
+    "flow": "Campaña de Marca",
+    "linea": "Views / ThruPlay",
+    "objetivo": "Video Views"
+  },
+  "1880403275591105": {
+    "plataforma": "TikTok",
+    "flow": "Campaña de Marca",
+    "linea": "Views V2 (Spark Ad)",
+    "objetivo": "Video Views"
+  },
+  "120250633927660629": {
+    "plataforma": "Meta",
+    "flow": "Campaña de Marca",
+    "linea": "Lanzamiento – Interacciones (13–16 oct)",
+    "objetivo": "Interacciones"
+  },
+  "1878947526065649": {
+    "plataforma": "TikTok",
+    "flow": "Campaña de Marca",
+    "linea": "Lanzamiento – Views (13–16 oct)",
+    "objetivo": "Video Views"
+  },
+  "120250908310960629": {
+    "plataforma": "Meta",
+    "flow": "Día Juan Valdez",
+    "linea": "Expectativa – Interacciones",
+    "objetivo": "Interacciones"
+  },
+  "1880326668188977": {
+    "plataforma": "TikTok",
+    "flow": "Día Juan Valdez",
+    "linea": "Views (Spark Ad)",
+    "objetivo": "Video Views"
+  },
+  "120250908654890629": {
+    "plataforma": "Meta",
+    "flow": "Día Juan Valdez",
+    "linea": "APP – Purchase",
+    "objetivo": "Conversiones APP"
+  },
+  "120251117760850629": {
+    "plataforma": "Meta",
+    "flow": "Apertura Laguna Mall",
+    "linea": "Views / ThruPlay",
+    "objetivo": "Video Views"
+  },
+  "120251297619600629": {
+    "plataforma": "Meta",
+    "flow": "Apertura Vista Valle",
+    "linea": "Views / ThruPlay",
+    "objetivo": "Video Views"
+  },
+  "120251434743550629": {
+    "plataforma": "Meta",
+    "flow": "Campaña Navidad",
+    "linea": "Notoriedad – Impresiones",
+    "objetivo": "Alcance"
+  },
+  "120251435978780629": {
+    "plataforma": "Meta",
+    "flow": "Campaña Navidad",
+    "linea": "Store Visit",
+    "objetivo": "Store Visit"
+  },
+  "120251434926730629": {
+    "plataforma": "Meta",
+    "flow": "Campaña Navidad",
+    "linea": "Views / ThruPlay",
+    "objetivo": "Video Views"
+  },
+  "1882749791451329": {
+    "plataforma": "TikTok",
+    "flow": "Campaña Navidad",
+    "linea": "Views (Spark Ad)",
+    "objetivo": "Video Views"
+  },
+  "120250885767360629": {
+    "plataforma": "Meta",
+    "flow": "Apertura Ibarra",
+    "linea": "Views / ThruPlay (27–28 oct)",
+    "objetivo": "Video Views"
+  },
+  "120250923071330629": {
+    "plataforma": "Meta",
+    "flow": "Día Juan Valdez 29 oct – Views Meta",
+    "linea": "Views / ThruPlay (29 oct)",
+    "objetivo": "Video Views"
+  },
+  "120251186084600629": {
+    "plataforma": "Meta",
+    "flow": "Apertura Vista al Valle – Impresiones",
+    "linea": "Notoriedad – Impresiones (12–13 nov)",
+    "objetivo": "Alcance"
+  }
+}

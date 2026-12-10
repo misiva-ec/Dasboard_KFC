@@ -13,7 +13,7 @@ El alcance se consulta por periodo, sin sumar los alcances diarios o semanales.
 
 `app.juan_valdez_entrypoint:app` incorpora el router al servicio KFC existente.
 Crea únicamente las tablas aditivas `juan_valdez_report_sources` y
-`juan_valdez_report_entries`; reutiliza `juan_valdez_share` para conservar enlaces.
+`juan_valdez_report_entries` y `juan_valdez_report_weekly_analysis`; reutiliza `juan_valdez_share` para conservar enlaces.
 La configuración y las credenciales se leen del `.env` del servidor.
 
 - `WINDSOR_API_KEY`: clave de servidor existente.
@@ -52,6 +52,43 @@ Los nombres y correos de quienes modificaron campañas se omiten en la respuesta
 pública. Las respuestas usan `Cache-Control: no-store`.
 El middleware comprime con gzip las respuestas del reporte a partir de 1 KiB;
 no cambia el transporte de los otros módulos del backend.
+
+## Cambios de la última semana y Claude
+
+`weeklyOptimizations` entrega solo la última semana completa de lunes a domingo
+según `America/Guayaquil`, independiente de las fechas del comparativo. El
+historial original y los registros manuales se conservan. Los cambios iguales
+del mismo día, campaña, plataforma y acción se agrupan, conservando su cantidad.
+Las pausas de entrega deducidas de métricas se presentan aparte de las acciones
+comprobadas en los historiales de plataforma.
+
+El servidor analiza esos registros con la API Messages de Anthropic. Reutiliza
+la clave Anthropic y el modelo configurado para el chatbot de Fútbol Ecuador;
+no utiliza sus datos deportivos ni sus otras credenciales. La configuración
+exclusiva del reporte está en `.env.juan-valdez-ai`, con permisos 600, excluida
+de Git y del contexto Docker. Compose conserva también el `.env` principal.
+
+- `JV_ANALYSIS_ENABLED=true` habilita el análisis.
+- `JV_AI_API_KEY` recibe la clave Anthropic del chatbot.
+- `JV_AI_MODEL=claude-sonnet-5-5` selecciona su modelo verificado.
+
+Claude recibe las acciones verificadas, notas del equipo y tendencias
+categóricas calculadas con el KPI de cada campaña. Los objetivos y líneas se
+mantienen en `app/data/juan_valdez_campaigns.json`, correspondientes al mapeo del
+frontend. Ambos mapeos deben actualizarse juntos al añadir campañas. Se comparan
+hasta siete días antes y después, con un mínimo de tres días de entrega por
+lado, sin usar el día en curso. El resultado observado no prueba causalidad.
+El modelo no recibe identidades de actores ni acceso a herramientas; no puede
+modificar campañas. Una respuesta con cifras nuevas, referencias ajenas,
+marcado o contenido incompleto se rechaza.
+
+El análisis se ejecuta en segundo plano tras el refresco y al consultar un corte
+sin lectura. La caché persistente identifica la semana, las evidencias, su
+versión y el modelo; releer el mismo corte no consume otra consulta a Claude.
+El sondeo de estado incluye la versión del análisis, de modo que el cliente
+recibe las lecturas al completarse. Un fallo conserva el último análisis válido
+y los registros comprobados; reintenta pasados quince minutos. Si cambian las
+evidencias, las lecturas antiguas no se atribuyen al corte nuevo.
 
 ## API
 
@@ -97,4 +134,4 @@ Manualmente, desde el directorio del backend en el servidor:
 docker compose -f docker-compose.yml -f docker-compose.juan-valdez.yml up -d --build --no-deps api
 ```
 
-Validación: `pytest tests/test_juan_valdez_report.py -q`. No consulta Windsor.
+Validación: `pytest tests/test_juan_valdez_report.py tests/test_juan_valdez_report_analysis.py -q`. No consulta Windsor.

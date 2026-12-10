@@ -1,3 +1,6 @@
 services:
   api:
+    env_file:
+      - path: .env.juan-valdez-ai
+        required: false
     command: ["uvicorn", "app.juan_valdez_entrypoint:app", "--host", "0.0.0.0", "--port", "8030"]
