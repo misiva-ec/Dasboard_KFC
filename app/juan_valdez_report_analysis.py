@@ -1,4 +1,4 @@
-"""Last completed week's factual changes and cached, evidence-bound Claude readings."""
+"""Factual change history and the dormant legacy weekly-analysis implementation."""
 from __future__ import annotations
 
 import hashlib
@@ -180,6 +180,43 @@ def collect_changes(sources, entries, start, end):
             event[target] = clean(note.get(source) or event.get(target) or event.get(source))
         output.append(event)
     return sorted(output, key=lambda r: (r['fecha'], r['plataforma'], r['clave']), reverse=True)
+
+
+def changes_payload(cached, entries, on=None):
+    """Expose available recorded changes, independent of comparison dates or AI."""
+    on = on or datetime.now(EC).date()
+    start, end = week_bounds(on)
+    last_day = on.isoformat()
+    source_rows = {name: cached[name].rows or [] for name in ('meta_cambios', 'google_cambios', 'meta_estructura') if name in cached}
+    coverage = []
+    lower_bounds = [start]
+    for name, platform, days in [('meta_cambios', 'Meta', 45), ('google_cambios', 'Google Ads', 28)]:
+        source = cached.get(name)
+        updated = source.updated_at if source else None
+        if updated:
+            updated = updated.replace(tzinfo=timezone.utc) if updated.tzinfo is None else updated
+        cut = min(updated.astimezone(EC).date(), on) if updated else on
+        first = (cut - timedelta(days=days - 1)).isoformat()
+        available = bool(source is not None and source.rows is not None)
+        coverage.append({'platform': platform, 'availableFrom': first if available else None,
+                         'availableTo': cut.isoformat() if available else None,
+                         'status': 'unavailable' if not available else 'backup' if source.failed else 'ok'})
+        if available: lower_bounds.append(first)
+    # Keep any older records actually returned by a connector or saved by the team.
+    dates = [event_date(r.get('activity_event_time')) for r in source_rows.get('meta_cambios', [])]
+    dates += [event_date(r.get('change_event_change_date_time')) for r in source_rows.get('google_cambios', [])]
+    dates += [str(r.get('fecha') or '')[:10] for r in entries.get('optimizations', [])]
+    for value in dates:
+        try:
+            day = date.fromisoformat(value)
+        except ValueError:
+            continue
+        if day <= on: lower_bounds.append(value)
+    available_from = min(lower_bounds)
+    records = collect_changes(source_rows, entries, available_from, last_day)
+    return {'defaultStart': start, 'defaultEnd': end,
+            'availableFrom': available_from, 'availableTo': last_day,
+            'coverage': coverage, 'records': records}
 
 
 def observed_effect(record, sources, through):

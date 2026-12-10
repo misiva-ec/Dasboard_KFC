@@ -98,3 +98,21 @@ def test_failed_generation_retains_the_last_successful_analysis(monkeypatch):
         row = db.get(ReportWeeklyAnalysis, '2026-11-30')
         assert row.fingerprint == 'valid' and row.readings['r']['interpretation'] == 'Valid' and row.failed
     engine.dispose()
+
+
+def test_change_history_coverage_uses_each_retained_source_cut_and_preserves_manual_records():
+    from types import SimpleNamespace
+    cached = {
+        'meta_cambios': SimpleNamespace(rows=[budget('2026-11-05T15:00:00+0000')], updated_at=datetime(2026, 12, 9, 15), failed=True),
+        'google_cambios': SimpleNamespace(rows=[], updated_at=datetime(2026, 12, 10, 15), failed=False),
+    }
+    entry = {'fecha': '2026-10-02', 'plataforma': 'Meta', 'accion': 'Cambio guardado', 'categoria': 'Otro', 'id': '1'}
+    changes = analysis.changes_payload(cached, {'optimizations': [entry]}, date(2026, 12, 10))
+    assert changes['availableFrom'] == '2026-10-02'
+    assert changes['availableTo'] == '2026-12-10'
+    assert changes['coverage'] == [
+        {'platform': 'Meta', 'availableFrom': '2026-10-26', 'availableTo': '2026-12-09', 'status': 'backup'},
+        {'platform': 'Google Ads', 'availableFrom': '2026-11-13', 'availableTo': '2026-12-10', 'status': 'ok'},
+    ]
+    assert {r['fecha'] for r in changes['records']} == {'2026-11-05', '2026-10-02'}
+    assert not any('claude' in r for r in changes['records'])

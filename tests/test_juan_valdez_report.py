@@ -285,26 +285,56 @@ def test_windsor_requests_revalidate_recent_data_at_the_supported_interval(setup
     assert requested[0]["refresh_interval"] == "15min"
 
 
-def test_cached_weekly_readings_are_reused_and_completion_updates_status(setup, monkeypatch):
+def test_change_history_includes_older_and_current_actions_without_model_readings(setup, monkeypatch):
     from app import juan_valdez_report_analysis as analysis
-    sessions, _ = setup
+    sessions, client = setup
     seed(sessions)
-    options = analysis.AnalysisOptions(_env_file=None, JV_ANALYSIS_ENABLED=True, JV_AI_MODEL='test-model')
-    monkeypatch.setattr(analysis, 'analysis_options', lambda: options)
-    queued = []
-    monkeypatch.setattr(analysis, 'queue_analysis', lambda *args: queued.append(args))
+    def forbidden(*args, **kwargs):
+        pytest.fail('The factual report must not generate or retrieve model readings')
+    monkeypatch.setattr(analysis, 'queue_analysis', forbidden)
+    monkeypatch.setattr(analysis, 'weekly_payload', forbidden)
     with sessions() as db:
-        first = report.read_report(db, get_settings())
-        assert queued and first['weeklyOptimizations']['analysis']['status'] == 'pending'
-        context, fingerprint = queued[-1]
-        db.add(ReportWeeklyAnalysis(week_start=context['weekStart'], fingerprint=fingerprint, readings={},
-            model='test-model', data_through=context['dataThrough'], generated_at=utcnow()))
+        key, _ = report.queries(report.default_periods())["meta_cambios"]
+        db.get(ReportSource, key).rows = [
+            {'activity_event_time': day + 'T15:00:00+0000', 'activity_event_type': 'create_campaign_group',
+             'activity_object_type': 'CAMPAIGN_GROUP', 'activity_object_id': 'a',
+             'activity_object_name': 'Actual campaign', 'activity_actor_name': 'private@example.test'}
+            for day in ('2026-11-15', '2026-12-04', '2026-12-09')]
+        db.add(ReportEntry(kind='optimizations', payload={'fecha': '2026-10-02', 'plataforma': 'Meta',
+                                                        'accion': 'Cambio del equipo', 'categoria': 'Otro'}))
+        # Previously saved AI results remain untouched but are not part of the response.
+        db.add(ReportWeeklyAnalysis(week_start='2026-11-30', fingerprint='old',
+                                   readings={'r': {'interpretation': 'Prior model reading'}}, generated_at=utcnow()))
         db.commit()
-        queued.clear()
-        complete = report.read_report(db, get_settings())
-        assert complete['weeklyOptimizations']['analysis']['status'] == 'ready'
-        assert not queued
-        assert complete['revision'] != first['revision']
-        status = report.read_report_status(db, get_settings())
-        assert status['revision'] == complete['revision']
-        assert 'weeklyOptimizations' not in status
+        full = report.read_report(db, get_settings())
+        changes = full['optimizationChanges']
+        assert (changes['defaultStart'], changes['defaultEnd']) == ('2026-11-30', '2026-12-06')
+        assert changes['availableFrom'] == '2026-10-02' and changes['availableTo'] == '2026-12-10'
+        assert {row['fecha'] for row in changes['records']} == {'2026-10-02', '2026-11-15', '2026-12-04', '2026-12-09'}
+        assert len(full['weeklyOptimizations']['records']) == 1
+        assert 'claude' not in json.dumps(changes).lower()
+        assert 'Prior model reading' not in json.dumps(full)
+        first_revision = full['revision']
+        row = db.get(ReportWeeklyAnalysis, '2026-11-30')
+        row.checked_at = utcnow() + timedelta(seconds=1)
+        db.commit()
+        assert report.read_report_status(db, get_settings())['revision'] == first_revision
+    headers = {'Authorization': 'Bearer local-dev-admin'}
+    shared = client.post('/api/juan-valdez/report/share', headers=headers).json()
+    response = client.get('/api/public/juan-valdez/' + shared['shareToken'] + '/report')
+    assert response.status_code == 200
+    public = response.json()
+    assert 'private@example.test' not in json.dumps(public)
+    assert public['optimizationChanges'] == changes
+    assert 'analysis' not in public['weeklyOptimizations']
+
+
+def test_source_refresh_does_not_schedule_legacy_analysis(setup, monkeypatch):
+    from app import juan_valdez_report_analysis as analysis
+    refreshed = []
+    monkeypatch.setattr(report, 'refresh_source', lambda settings, name, *args, **kwargs: refreshed.append(name))
+    def forbidden(*args, **kwargs):
+        pytest.fail('Windsor refresh must not schedule legacy model calls')
+    monkeypatch.setattr(analysis, 'refresh_weekly_analysis', forbidden)
+    report.refresh_report(get_settings())
+    assert set(refreshed) == set(report.queries(report.default_periods()))

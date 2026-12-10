@@ -222,13 +222,11 @@ def refresh_report(settings: Settings, periods: dict | None = None, *, force: bo
         jobs = [pool.submit(refresh_source, settings, name, key, args, force=force) for name, (key, args) in work.items()]
         for job in jobs:
             job.result()
-    from app.juan_valdez_report_analysis import refresh_weekly_analysis
-    refresh_weekly_analysis(settings)
 
 
-def _revision(work: dict, cached: dict, entry_version: tuple, share_token: str | None = None, analysis_version=None) -> str:
+def _revision(work: dict, cached: dict, entry_version: tuple, share_token: str | None = None) -> str:
     changes = [(key, _iso(cached[key].checked_at) if key in cached else None) for key, _ in work.values()]
-    return hashlib.sha256(json.dumps([changes, entry_version, share_token, analysis_version], sort_keys=True).encode()).hexdigest()[:20]
+    return hashlib.sha256(json.dumps([changes, entry_version, share_token], sort_keys=True).encode()).hexdigest()[:20]
 
 
 def read_report_status(db: Session, settings: Settings, periods: dict | None = None, *, public: bool = False) -> dict:
@@ -253,9 +251,8 @@ def read_report_status(db: Session, settings: Settings, periods: dict | None = N
             warnings.append({"source": name, "title": DEFINITIONS[name]["title"], "hasBackup": valid})
     version = db.execute(select(func.count(ReportEntry.id), func.max(ReportEntry.id))).one()
     token = None if public else active_share(db)
-    from app.juan_valdez_report_analysis import analysis_stamp
     return {
-        "periods": periods, "revision": _revision(work, cached, (version[0], version[1] or 0), token["share_token"] if token else None, analysis_stamp(db, today())),
+        "periods": periods, "revision": _revision(work, cached, (version[0], version[1] or 0), token["share_token"] if token else None),
         "updatedAt": _iso(min(times)) if times else None,
         "refreshing": refreshing(periods), "pending": pending, "isStale": stale,
         "sourceWarnings": warnings, "refreshIntervalSeconds": options.ttl,
@@ -291,9 +288,9 @@ def read_report(db: Session, settings: Settings, periods: dict | None = None, *,
         entry_count += 1
         last_entry = entry.id
     token = None if public else active_share(db)
-    from app.juan_valdez_report_analysis import analysis_stamp, weekly_payload
-    weekly = weekly_payload(db, {row.dataset: row for row in cached.values()}, entries, today())
-    revision = _revision(work, cached, (entry_count, last_entry), token["share_token"] if token else None, analysis_stamp(db, today()))
+    from app.juan_valdez_report_analysis import changes_payload
+    changes = changes_payload({row.dataset: row for row in cached.values()}, entries, today())
+    revision = _revision(work, cached, (entry_count, last_entry), token["share_token"] if token else None)
     return {
         "reportVersion": 2, "periods": periods, "datasets": sources, "entries": entries,
         "updatedAt": _iso(min(times)) if times else None,
@@ -303,7 +300,11 @@ def read_report(db: Session, settings: Settings, periods: dict | None = None, *,
         "pending": any(source["status"] == "loading" for source in sources.values()),
         "refreshIntervalSeconds": options.ttl,
         "shareToken": token["share_token"] if token else None,
-        "weeklyOptimizations": weekly,
+        "optimizationChanges": changes,
+        # Keep the factual weekly subset for clients opened before this release.
+        "weeklyOptimizations": {"weekStart": changes["defaultStart"], "weekEnd": changes["defaultEnd"],
+                                "dataThrough": today().isoformat(),
+                                "records": [row for row in changes["records"] if changes["defaultStart"] <= row["fecha"] <= changes["defaultEnd"]]},
     }
 
 

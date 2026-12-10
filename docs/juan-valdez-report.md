@@ -53,42 +53,34 @@ pública. Las respuestas usan `Cache-Control: no-store`.
 El middleware comprime con gzip las respuestas del reporte a partir de 1 KiB;
 no cambia el transporte de los otros módulos del backend.
 
-## Cambios de la última semana y Claude
+## Historial de cambios y filtro de fechas
 
-`weeklyOptimizations` entrega solo la última semana completa de lunes a domingo
-según `America/Guayaquil`, independiente de las fechas del comparativo. El
-historial original y los registros manuales se conservan. Los cambios iguales
-del mismo día, campaña, plataforma y acción se agrupan, conservando su cantidad.
-Las pausas de entrega deducidas de métricas se presentan aparte de las acciones
-comprobadas en los historiales de plataforma.
+`optimizationChanges` contiene los cambios comprobados de todo el historial
+actualmente disponible, independiente de las fechas del comparativo. Entrega
+`defaultStart` y `defaultEnd` para la última semana completa de lunes a domingo
+en `America/Guayaquil`, `availableFrom` y `availableTo` para los límites del filtro,
+`records` con las acciones y `coverage` con la ventana de cada plataforma.
+El frontend filtra ese mismo corte sin volver a consultar Windsor por cada fecha.
 
-El servidor analiza esos registros con la API Messages de Anthropic. Reutiliza
-la clave Anthropic y el modelo configurado para el chatbot de Fútbol Ecuador;
-no utiliza sus datos deportivos ni sus otras credenciales. La configuración
-exclusiva del reporte está en `.env.juan-valdez-ai`, con permisos 600, excluida
-de Git y del contexto Docker. Compose conserva también el `.env` principal.
+Los cambios iguales del mismo día, campaña, plataforma y acción se agrupan,
+conservando su cantidad. Los registros manuales anteriores también se conservan.
+El límite inicial incluye el registro más antiguo disponible y las ventanas de
+las fuentes; no acredita cobertura completa para todas las plataformas. Meta
+entrega una ventana móvil de 45 días y Google Ads de 28 días. La cobertura de un
+corte de respaldo conserva su propia fecha, sin fingir una consulta más reciente.
+TikTok y DV360 no entregan su historial de cambios mediante este conector.
 
-- `JV_ANALYSIS_ENABLED=true` habilita el análisis.
-- `JV_AI_API_KEY` recibe la clave Anthropic del chatbot.
-- `JV_AI_MODEL=claude-sonnet-5-5` selecciona su modelo verificado.
+La respuesta contiene acciones y detalles registrados: presupuestos, estados,
+segmentación, pujas, calendario, anuncios y registros del equipo. Los nombres y
+correos de los actores se omiten. Las notas del equipo conservan su procedencia;
+no se generan motivos ni conclusiones. No se ejecuta ningún análisis automático
+ni se envían lecturas de modelos en las vistas privada o pública. El historial
+previo de análisis se conserva en su tabla, sin consultarlo ni modificarlo.
 
-Claude recibe las acciones verificadas, notas del equipo y tendencias
-categóricas calculadas con el KPI de cada campaña. Los objetivos y líneas se
-mantienen en `app/data/juan_valdez_campaigns.json`, correspondientes al mapeo del
-frontend. Ambos mapeos deben actualizarse juntos al añadir campañas. Se comparan
-hasta siete días antes y después, con un mínimo de tres días de entrega por
-lado, sin usar el día en curso. El resultado observado no prueba causalidad.
-El modelo no recibe identidades de actores ni acceso a herramientas; no puede
-modificar campañas. Una respuesta con cifras nuevas, referencias ajenas,
-marcado o contenido incompleto se rechaza.
-
-El análisis se ejecuta en segundo plano tras el refresco y al consultar un corte
-sin lectura. La caché persistente identifica la semana, las evidencias, su
-versión y el modelo; releer el mismo corte no consume otra consulta a Claude.
-El sondeo de estado incluye la versión del análisis, de modo que el cliente
-recibe las lecturas al completarse. Un fallo conserva el último análisis válido
-y los registros comprobados; reintenta pasados quince minutos. Si cambian las
-evidencias, las lecturas antiguas no se atribuyen al corte nuevo.
+`weeklyOptimizations` se mantiene temporalmente para documentos abiertos antes
+de esta versión; contiene únicamente el subconjunto factual de la semana, sin
+metadatos de análisis. Los refrescos de fuentes continúan cada quince minutos,
+al iniciar y bajo demanda, y no programan consultas al modelo.
 
 ## API
 
