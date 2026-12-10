@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from app.config import Settings, get_settings
 from app.database import get_db
 from app.juan_valdez_report import (
-    read_report, share_report, start_refresh, unshare_report,
+    read_report, read_report_status, share_report, start_refresh, unshare_report,
     valid_share, validate_periods,
 )
 from app.juan_valdez_report_models import ReportEntry
@@ -59,6 +59,14 @@ def refresh(periods: Periods, user: AuthUser = Depends(require_dashboard_role),
     return {"refreshing": True, "started": started}
 
 
+@router.get("/api/juan-valdez/report/status")
+def report_status(response: Response, periods: dict = Depends(period_query),
+                  user: AuthUser = Depends(require_dashboard_role),
+                  db: Session = Depends(get_db), settings: Settings = Depends(get_settings)):
+    response.headers["Cache-Control"] = "no-store"
+    return read_report_status(db, settings, periods)
+
+
 @router.post("/api/juan-valdez/report/share")
 def share(user: AuthUser = Depends(require_dashboard_role), db: Session = Depends(get_db)):
     return share_report(db, user)
@@ -79,6 +87,17 @@ def public_report(token: str, request: Request, response: Response,
         raise HTTPException(404, "Enlace no disponible.")
     response.headers["Cache-Control"] = "no-store"
     return read_report(db, settings, periods, public=True)
+
+
+@router.get("/api/public/juan-valdez/{token}/report/status")
+def public_report_status(token: str, request: Request, response: Response,
+                         periods: dict = Depends(period_query), db: Session = Depends(get_db),
+                         settings: Settings = Depends(get_settings)):
+    public_limiter.check(request_ip(request))
+    if not valid_share(db, token):
+        raise HTTPException(404, "Enlace no disponible.")
+    response.headers["Cache-Control"] = "no-store"
+    return read_report_status(db, settings, periods, public=True)
 
 
 class EntryInput(BaseModel):

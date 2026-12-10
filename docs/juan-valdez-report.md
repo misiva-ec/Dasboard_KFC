@@ -22,33 +22,50 @@ La configuración y las credenciales se leen del `.env` del servidor.
 - `JV_GOOGLE_ACCOUNT_ID`: `235-008-6978`.
 - `JV_DV360_ACCOUNT_ID`: `702491183`.
 - `JV_META_ATTRIBUTION_WINDOW`: `7d_click,1d_view`.
-- `JV_REFRESH_CRON`: `0 */2 * * *` (UTC).
-- `JV_CACHE_TTL_SECONDS`: `10800`.
+- `JV_REPORT_REFRESH_CRON`: `*/15 * * * *` (UTC).
+- `JV_REPORT_CACHE_TTL_SECONDS`: `900`.
+- `JV_WINDSOR_REFRESH_INTERVAL`: `15min`, permitido por la cuenta de Windsor.
+
+Las opciones `JV_REPORT_*` son propias de este reporte y no modifican el cron
+ni la caché del módulo Juan Valdez anterior.
 
 Al iniciar se prepara el último comparativo completo de lunes a domingo según
-`America/Guayaquil`. Cada dos horas se refrescan las fuentes en segundo plano,
+`America/Guayaquil`. Cada 15 minutos se refrescan las fuentes en segundo plano,
 con un máximo de tres consultas simultáneas. Los GET leen la base de datos y
 responden sin esperar a Windsor. Elegir otras semanas prepara su corte aparte.
 Los fallos conservan el último corte de esa misma consulta, se indican en el
 reporte y tienen cinco minutos de espera antes de reintentar. Un resultado vacío
 válido se distingue de una fuente pendiente o fallida. No hay cifras simuladas.
+Cada consulta solicita `refresh_since=3d` y `refresh_interval=15min` a Windsor;
+se verificaron las 24 fuentes con estos parámetros. Los datos recientes se
+revalidan según la disponibilidad del conector, sin prometer entrega instantánea.
 
 Las notas y optimizaciones se guardan en la base de datos para todo el equipo.
 El enlace público permite leer; no permite refrescar manualmente ni escribir.
 Los nombres y correos de quienes modificaron campañas se omiten en la respuesta
 pública. Las respuestas usan `Cache-Control: no-store`.
+El middleware comprime con gzip las respuestas del reporte a partir de 1 KiB;
+no cambia el transporte de los otros módulos del backend.
 
 ## API
 
 Privados, con el Bearer y los roles habituales del backend KFC:
 
 - `GET /api/juan-valdez/report`
+- `GET /api/juan-valdez/report/status`
 - `POST /api/juan-valdez/report/refresh` → `202`.
 - `POST /api/juan-valdez/report/share`
 - `DELETE /api/juan-valdez/report/share`
 - `POST /api/juan-valdez/report/entries`
 
-Público: `GET /api/public/juan-valdez/{token}/report`.
+Públicos: `GET /api/public/juan-valdez/{token}/report` y
+`GET /api/public/juan-valdez/{token}/report/status`.
+
+`status` lee únicamente las fechas y banderas de las fuentes y la versión de
+los registros del equipo. Comparte `revision` con el reporte completo sin leer
+sus columnas JSON. El frontend lo consulta cada minuto (cada 10 segundos si hay
+un refresco en marcha), descarga datos solo al cambiar la revisión y conserva
+el último corte ante fallos de red. Los tokens revocados también invalidan `status`.
 
 Las fechas opcionales del GET son `a_desde`, `a_hasta`, `b_desde`, `b_hasta`.
 Se envían las cuatro o ninguna. `refresh` recibe esas cuatro fechas como JSON.

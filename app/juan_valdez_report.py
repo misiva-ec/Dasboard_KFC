@@ -8,12 +8,13 @@ import secrets
 import threading
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
+from functools import lru_cache
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from sqlalchemy import insert, select, update
+from sqlalchemy import func, insert, select, update
 from sqlalchemy.orm import Session
 
 from app.config import Settings
@@ -39,8 +40,14 @@ class ReportOptions(BaseSettings):
     google: str = Field("235-008-6978", alias="JV_GOOGLE_ACCOUNT_ID")
     dv360: str = Field("702491183", alias="JV_DV360_ACCOUNT_ID")
     attribution: str = Field("7d_click,1d_view", alias="JV_META_ATTRIBUTION_WINDOW")
-    ttl: int = Field(10800, alias="JV_CACHE_TTL_SECONDS", ge=60)
-    cron: str = Field("0 */2 * * *", alias="JV_REFRESH_CRON")
+    ttl: int = Field(900, alias="JV_REPORT_CACHE_TTL_SECONDS", ge=60)
+    cron: str = Field("*/15 * * * *", alias="JV_REPORT_REFRESH_CRON")
+    upstream_interval: str = Field("15min", alias="JV_WINDSOR_REFRESH_INTERVAL", pattern=r"^(15min|30min|[1-9][0-9]*h)$")
+
+
+@lru_cache(maxsize=1)
+def report_options() -> ReportOptions:
+    return ReportOptions()
 
 
 def today() -> date:
@@ -67,7 +74,7 @@ def validate_periods(periods: dict | None) -> dict[str, str]:
 
 
 def queries(periods: dict[str, str], options: ReportOptions | None = None) -> dict[str, tuple[str, dict]]:
-    options = options or ReportOptions()
+    options = options or report_options()
     accounts = {"facebook": options.meta, "tiktok": options.tiktok, "google_ads": options.google, "dv360": options.dv360}
     result = {}
     for dataset, definition in DEFINITIONS.items():
@@ -140,6 +147,8 @@ def _fetch(settings: Settings, args: dict) -> list[dict]:
         "fields": ",".join(args["fields"]),
         "select_accounts": ",".join(args["accounts"]),
         "_renderer": "json",
+        "refresh_since": "3d",
+        "refresh_interval": report_options().upstream_interval,
     }
     for key in ("date_from", "date_to", "date_preset"):
         if key in args:
@@ -169,7 +178,7 @@ def refresh_source(settings: Settings, dataset: str, key: str, args: dict, *, fo
     try:
         with SessionLocal() as db:
             row = db.get(ReportSource, key)
-            if not force and not _refresh_due(row, ReportOptions()):
+            if not force and not _refresh_due(row, report_options()):
                 return
             try:
                 rows = _fetch(settings, args)
@@ -202,14 +211,49 @@ def refresh_report(settings: Settings, periods: dict | None = None, *, force: bo
             job.result()
 
 
+def _revision(work: dict, cached: dict, entry_version: tuple, share_token: str | None = None) -> str:
+    changes = [(key, _iso(cached[key].checked_at) if key in cached else None) for key, _ in work.values()]
+    return hashlib.sha256(json.dumps([changes, entry_version, share_token], sort_keys=True).encode()).hexdigest()[:20]
+
+
+def read_report_status(db: Session, settings: Settings, periods: dict | None = None, *, public: bool = False) -> dict:
+    """Poll source timestamps, never the large JSON result columns."""
+    periods, options = validate_periods(periods), report_options()
+    work = queries(periods, options)
+    columns = (ReportSource.key, ReportSource.dataset, ReportSource.updated_at,
+               ReportSource.checked_at, ReportSource.failed)
+    cached = {row.key: row for row in db.execute(select(*columns).where(ReportSource.key.in_([key for key, _ in work.values()])))}
+    if any(_refresh_due(cached.get(key), options) for key, _ in work.values()):
+        start_refresh(settings, periods)
+    warnings, times = [], []
+    pending, stale = False, False
+    for name, (key, _) in work.items():
+        row = cached.get(key)
+        valid = bool(row and row.updated_at)
+        pending |= not row or (not valid and not row.failed)
+        stale |= _is_stale(row, options) or bool(row and row.failed)
+        if valid:
+            times.append(_as_utc(row.updated_at))
+        if row and row.failed:
+            warnings.append({"source": name, "title": DEFINITIONS[name]["title"], "hasBackup": valid})
+    version = db.execute(select(func.count(ReportEntry.id), func.max(ReportEntry.id))).one()
+    token = None if public else active_share(db)
+    return {
+        "periods": periods, "revision": _revision(work, cached, (version[0], version[1] or 0), token["share_token"] if token else None),
+        "updatedAt": _iso(min(times)) if times else None,
+        "refreshing": refreshing(periods), "pending": pending, "isStale": stale,
+        "sourceWarnings": warnings, "refreshIntervalSeconds": options.ttl,
+    }
+
+
 def read_report(db: Session, settings: Settings, periods: dict | None = None, *, public: bool = False) -> dict:
-    periods, options = validate_periods(periods), ReportOptions()
+    periods, options = validate_periods(periods), report_options()
     work = queries(periods, options)
     cached = {row.key: row for row in db.scalars(select(ReportSource).where(ReportSource.key.in_([q[0] for q in work.values()])))}
     needs_refresh = any(_refresh_due(cached.get(key), options) for key, _ in work.values())
     if needs_refresh:
         start_refresh(settings, periods)
-    sources, warnings, times, revisions = {}, [], [], []
+    sources, warnings, times = {}, [], []
     for name, (key, _) in work.items():
         row = cached.get(key)
         valid = row is not None and row.rows is not None
@@ -220,22 +264,26 @@ def read_report(db: Session, settings: Settings, periods: dict | None = None, *,
             rows = [{k: v for k, v in r.items() if k not in {"activity_actor_name", "change_event_user_email"}} for r in rows]
         sources[name] = {"status": status, "data": rows, "isStale": stale, "updatedAt": _iso(row.updated_at) if row else None}
         if row:
-            revisions.append(key + str(row.checked_at))
             if row.updated_at:
                 times.append(_as_utc(row.updated_at))
             if row.failed:
                 warnings.append({"source": name, "title": DEFINITIONS[name]["title"], "hasBackup": valid})
     entries = {"notes": [], "optimizations": []}
+    entry_count, last_entry = 0, 0
     for entry in db.scalars(select(ReportEntry).order_by(ReportEntry.id)):
         entries[entry.kind].append({**entry.payload, "id": str(entry.id)})
-    revision = hashlib.sha256(json.dumps([revisions, entries], sort_keys=True).encode()).hexdigest()[:20]
+        entry_count += 1
+        last_entry = entry.id
     token = None if public else active_share(db)
+    revision = _revision(work, cached, (entry_count, last_entry), token["share_token"] if token else None)
     return {
         "reportVersion": 2, "periods": periods, "datasets": sources, "entries": entries,
         "updatedAt": _iso(min(times)) if times else None,
         "revision": revision, "refreshing": refreshing(periods),
         "isStale": any(source["isStale"] for source in sources.values()),
         "sourceWarnings": warnings, "timezone": "America/Guayaquil",
+        "pending": any(source["status"] == "loading" for source in sources.values()),
+        "refreshIntervalSeconds": options.ttl,
         "shareToken": token["share_token"] if token else None,
     }
 

@@ -1,5 +1,6 @@
 """Report boundaries, stale-source retention, sharing and durable team edits."""
 from datetime import date, timedelta
+import json
 
 import pytest
 from fastapi.testclient import TestClient
@@ -156,3 +157,72 @@ def test_record_validation_rejects_unexpected_fields(setup):
     result = client.post("/api/juan-valdez/report/entries", headers={"Authorization": "Bearer local-dev-admin"},
                          json={"kind": "notes", "payload": {"ref": "x", "api_key": "bad"}})
     assert result.status_code == 422
+
+
+def test_status_uses_the_same_revision_without_sending_campaign_rows(setup):
+    sessions, client = setup
+    seed(sessions)
+    with sessions() as db:
+        key, _ = report.queries(report.default_periods())["meta_diario"]
+        db.get(ReportSource, key).rows = [{"campaign": "campaign-details-" * 200, "spend": 12}] * 60
+        db.commit()
+        full = report.read_report(db, get_settings())
+        status = report.read_report_status(db, get_settings())
+        assert status["revision"] == full["revision"]
+        assert status["updatedAt"] == full["updatedAt"]
+        assert not status["pending"] and not status["isStale"]
+        assert "datasets" not in status and "entries" not in status
+        assert len(json.dumps(status)) < len(json.dumps(full)) / 20
+        previous = status["revision"]
+        db.get(ReportSource, key).checked_at = utcnow() + timedelta(seconds=1)
+        db.commit()
+        assert report.read_report_status(db, get_settings())["revision"] != previous
+    response = client.get("/api/juan-valdez/report", headers={"Authorization": "Bearer local-dev-admin", "Accept-Encoding": "gzip"})
+    assert response.status_code == 200 and response.headers["Content-Encoding"] == "gzip"
+    assert response.json()["datasets"]["meta_diario"]["data"][0]["spend"] == 12
+
+
+def test_status_refreshes_a_cut_older_than_fifteen_minutes(setup, monkeypatch):
+    sessions, _ = setup
+    seed(sessions)
+    requests = []
+    monkeypatch.setattr(report, "start_refresh", lambda settings, periods: requests.append(periods) or True)
+    with sessions() as db:
+        key, _ = report.queries(report.default_periods())["meta_diario"]
+        db.get(ReportSource, key).updated_at = utcnow() - timedelta(minutes=16)
+        db.commit()
+        status = report.read_report_status(db, get_settings())
+        assert status["isStale"] and requests
+        assert status["refreshIntervalSeconds"] == 900
+        assert not status["pending"]  # The previous valid result remains available.
+
+
+def test_status_requires_a_valid_public_link_and_detects_team_updates(setup):
+    sessions, client = setup
+    seed(sessions)
+    headers = {"Authorization": "Bearer local-dev-admin"}
+    assert client.get("/api/juan-valdez/report/status").status_code == 401
+    shared = client.post("/api/juan-valdez/report/share", headers=headers).json()
+    url = "/api/public/juan-valdez/" + shared["shareToken"] + "/report/status"
+    first = client.get(url).json()
+    assert "shareToken" not in first and "datasets" not in first
+    assert client.post("/api/juan-valdez/report/entries", headers=headers,
+                       json={"kind": "notes", "payload": {"ref": "a-new-note", "motivo": "Seguimiento"}}).status_code == 201
+    assert client.get(url).json()["revision"] != first["revision"]
+    assert client.delete("/api/juan-valdez/report/share", headers=headers).status_code == 204
+    assert client.get(url).status_code == 404
+
+
+def test_windsor_requests_revalidate_recent_data_at_the_supported_interval(setup, monkeypatch):
+    requested = []
+    class Client:
+        def __init__(self, settings):
+            pass
+        def _get_rows(self, path, params):
+            requested.append(params)
+            return [{"date": "2026-12-10", "campaign_id": "a", "cost": 1}]
+    monkeypatch.setattr(report, "WindsorClient", Client)
+    _, args = report.queries(report.default_periods())["google_diario"]
+    report._fetch(get_settings(), args)
+    assert requested[0]["refresh_since"] == "3d"
+    assert requested[0]["refresh_interval"] == "15min"
