@@ -1,832 +1,804 @@
 {
- "meta_diario": {
-  "title": "Meta Ads · diario por campaña",
-  "description": "Cuenta Meta 301009121185984 (Juan Valdez) desde el 1 de octubre, un registro por día y campaña con inversión.",
-  "source": {
-   "kind": "call",
-   "connector": "Windsor.ai",
-   "tool": "get_data",
-   "args": {
-    "connector": "facebook",
-    "accounts": [
-     "301009121185984"
-    ],
-    "date_from": "2026-10-01",
-    "fields": [
-     "date",
-     "campaign_id",
-     "campaign",
-     "spend",
-     "impressions",
-     "clicks",
-     "actions_link_click",
-     "video_thruplay_watched_actions_video_view",
-     "actions_post_engagement",
-     "actions_omni_app_install",
-     "actions_omni_initiated_checkout",
-     "actions_omni_purchase",
-     "action_values_omni_purchase",
-     "actions_lead"
-    ],
-    "filters": [
-     [
-      "spend",
-      "gt",
-      0
-     ]
-    ]
-   }
-  }
- },
- "tiktok_diario": {
-  "title": "TikTok Ads · diario por anuncio",
-  "description": "Cuenta TikTok 7459827329586626561 desde el 1 de octubre, por día y anuncio con inversión.",
-  "source": {
-   "kind": "call",
-   "connector": "Windsor.ai",
-   "tool": "get_data",
-   "args": {
-    "connector": "tiktok",
-    "accounts": [
-     "7459827329586626561"
-    ],
-    "date_from": "2026-10-01",
-    "fields": [
-     "date",
-     "campaign_id",
-     "campaign_name",
-     "ad_id",
-     "ad_name",
-     "spend",
-     "impressions",
-     "clicks",
-     "play_duration_6s",
-     "likes",
-     "comments",
-     "shares",
-     "app_install"
-    ],
-    "filters": [
-     [
-      "spend",
-      "gt",
-      0
-     ]
-    ]
-   }
-  }
- },
- "google_diario": {
-  "title": "Google Ads · diario por campaña",
-  "description": "Cuenta Google Ads 235-008-6978 desde el 1 de octubre, por día y campaña con inversión.",
-  "source": {
-   "kind": "call",
-   "connector": "Windsor.ai",
-   "tool": "get_data",
-   "args": {
-    "connector": "google_ads",
-    "accounts": [
-     "235-008-6978"
-    ],
-    "date_from": "2026-10-01",
-    "fields": [
-     "date",
-     "campaign_id",
-     "campaign",
-     "cost",
-     "impressions",
-     "clicks",
-     "biddable_app_install_conversions",
-     "biddable_app_post_install_conversions",
-     "video_trueview_views"
-    ],
-    "filters": [
-     [
-      "cost",
-      "gt",
-      0
-     ]
-    ]
-   }
-  }
- },
- "google_grupos": {
-  "title": "Google Ads · grupos de anuncios por día",
-  "description": "Solo se usa para repartir entre grupos de anuncios el total de cada campaña.",
-  "source": {
-   "kind": "call",
-   "connector": "Windsor.ai",
-   "tool": "get_data",
-   "args": {
-    "connector": "google_ads",
-    "accounts": [
-     "235-008-6978"
-    ],
-    "date_from": "2026-10-01",
-    "fields": [
-     "date",
-     "campaign_id",
-     "ad_group_name",
-     "cost",
-     "impressions",
-     "clicks",
-     "biddable_app_install_conversions",
-     "biddable_app_post_install_conversions"
-    ],
-    "filters": [
-     [
-      "cost",
-      "gt",
-      0
-     ]
-    ]
-   }
-  }
- },
- "dv360_diario": {
-  "title": "DV360 / YouTube · diario por creativo",
-  "description": "Anunciante DV360 702491183 desde el 1 de octubre. Inversión = Total Media Cost (USD).",
-  "source": {
-   "kind": "call",
-   "connector": "Windsor.ai",
-   "tool": "get_data",
-   "args": {
-    "connector": "dv360",
-    "accounts": [
-     "702491183"
-    ],
-    "date_from": "2026-10-01",
-    "fields": [
-     "date",
-     "campaign_id",
-     "campaign",
-     "line_item",
-     "creative_id",
-     "creative",
-     "total_media_cost_usd",
-     "impressions",
-     "clicks",
-     "trueview_views",
-     "complete_views_video"
-    ]
-   }
-  }
- },
- "alc_meta_a": {
-  "title": "Meta · alcance por campaña (semana actual)",
-  "description": "Alcance único y frecuencia de cada campaña de Meta en la semana actual.",
-  "source": {
-   "kind": "call",
-   "connector": "Windsor.ai",
-   "tool": "get_data",
-   "args": {
-    "connector": "facebook",
-    "accounts": [
-     "301009121185984"
-    ],
-    "date_from": "{{a_desde}}",
-    "date_to": "{{a_hasta}}",
-    "fields": [
-     "campaign_id",
-     "reach",
-     "impressions",
-     "frequency"
-    ],
-    "filters": [
-     [
-      "spend",
-      "gt",
-      0
-     ]
-    ]
-   },
-   "rules": {
-    "a_desde": {
-     "pattern": "^20[0-9]{2}-[01][0-9]-[0-3][0-9]$"
-    },
-    "a_hasta": {
-     "pattern": "^20[0-9]{2}-[01][0-9]-[0-3][0-9]$"
+  "meta_diario": {
+    "title": "Meta Ads · diario por campaña",
+    "description": "Cuenta Meta 301009121185984 (Juan Valdez) desde el 1 de octubre, un registro por día y campaña con entrega, incluso con inversión cero.",
+    "source": {
+      "kind": "call",
+      "connector": "Windsor.ai",
+      "tool": "get_data",
+      "args": {
+        "connector": "facebook",
+        "accounts": [
+          "301009121185984"
+        ],
+        "date_from": "2026-10-01",
+        "fields": [
+          "date",
+          "campaign_id",
+          "campaign",
+          "spend",
+          "impressions",
+          "clicks",
+          "actions_link_click",
+          "video_thruplay_watched_actions_video_view",
+          "actions_post_engagement",
+          "actions_omni_app_install",
+          "actions_omni_initiated_checkout",
+          "actions_omni_purchase",
+          "action_values_omni_purchase",
+          "actions_lead"
+        ]
+      }
     }
-   }
-  }
- },
- "alc_meta_b": {
-  "title": "Meta · alcance por campaña (semana anterior)",
-  "description": "Alcance único y frecuencia de cada campaña de Meta en la semana de comparación.",
-  "source": {
-   "kind": "call",
-   "connector": "Windsor.ai",
-   "tool": "get_data",
-   "args": {
-    "connector": "facebook",
-    "accounts": [
-     "301009121185984"
-    ],
-    "date_from": "{{b_desde}}",
-    "date_to": "{{b_hasta}}",
-    "fields": [
-     "campaign_id",
-     "reach",
-     "impressions",
-     "frequency"
-    ],
-    "filters": [
-     [
-      "spend",
-      "gt",
-      0
-     ]
-    ]
-   },
-   "rules": {
-    "b_desde": {
-     "pattern": "^20[0-9]{2}-[01][0-9]-[0-3][0-9]$"
-    },
-    "b_hasta": {
-     "pattern": "^20[0-9]{2}-[01][0-9]-[0-3][0-9]$"
+  },
+  "tiktok_diario": {
+    "title": "TikTok Ads · diario por anuncio",
+    "description": "Cuenta TikTok 7459827329586626561 desde el 1 de octubre, por día y anuncio con entrega, incluso con inversión cero.",
+    "source": {
+      "kind": "call",
+      "connector": "Windsor.ai",
+      "tool": "get_data",
+      "args": {
+        "connector": "tiktok",
+        "accounts": [
+          "7459827329586626561"
+        ],
+        "date_from": "2026-10-01",
+        "fields": [
+          "date",
+          "campaign_id",
+          "campaign_name",
+          "ad_id",
+          "ad_name",
+          "spend",
+          "impressions",
+          "clicks",
+          "play_duration_6s",
+          "likes",
+          "comments",
+          "shares",
+          "app_install"
+        ]
+      }
     }
-   }
-  }
- },
- "alc_tt_a": {
-  "title": "TikTok · alcance por campaña (semana actual)",
-  "description": "Alcance único y frecuencia de cada campaña de TikTok en la semana actual.",
-  "source": {
-   "kind": "call",
-   "connector": "Windsor.ai",
-   "tool": "get_data",
-   "args": {
-    "connector": "tiktok",
-    "accounts": [
-     "7459827329586626561"
-    ],
-    "date_from": "{{a_desde}}",
-    "date_to": "{{a_hasta}}",
-    "fields": [
-     "campaign_id",
-     "reach",
-     "impressions",
-     "frequency"
-    ],
-    "filters": [
-     [
-      "spend",
-      "gt",
-      0
-     ]
-    ]
-   },
-   "rules": {
-    "a_desde": {
-     "pattern": "^20[0-9]{2}-[01][0-9]-[0-3][0-9]$"
-    },
-    "a_hasta": {
-     "pattern": "^20[0-9]{2}-[01][0-9]-[0-3][0-9]$"
+  },
+  "google_diario": {
+    "title": "Google Ads · diario por campaña",
+    "description": "Cuenta Google Ads 235-008-6978 desde el 1 de octubre, por día y campaña con entrega, incluso con inversión cero.",
+    "source": {
+      "kind": "call",
+      "connector": "Windsor.ai",
+      "tool": "get_data",
+      "args": {
+        "connector": "google_ads",
+        "accounts": [
+          "235-008-6978"
+        ],
+        "date_from": "2026-10-01",
+        "fields": [
+          "date",
+          "campaign_id",
+          "campaign",
+          "cost",
+          "impressions",
+          "clicks",
+          "biddable_app_install_conversions",
+          "biddable_app_post_install_conversions",
+          "video_trueview_views"
+        ]
+      }
     }
-   }
-  }
- },
- "alc_tt_b": {
-  "title": "TikTok · alcance por campaña (semana anterior)",
-  "description": "Alcance único y frecuencia de cada campaña de TikTok en la semana de comparación.",
-  "source": {
-   "kind": "call",
-   "connector": "Windsor.ai",
-   "tool": "get_data",
-   "args": {
-    "connector": "tiktok",
-    "accounts": [
-     "7459827329586626561"
-    ],
-    "date_from": "{{b_desde}}",
-    "date_to": "{{b_hasta}}",
-    "fields": [
-     "campaign_id",
-     "reach",
-     "impressions",
-     "frequency"
-    ],
-    "filters": [
-     [
-      "spend",
-      "gt",
-      0
-     ]
-    ]
-   },
-   "rules": {
-    "b_desde": {
-     "pattern": "^20[0-9]{2}-[01][0-9]-[0-3][0-9]$"
-    },
-    "b_hasta": {
-     "pattern": "^20[0-9]{2}-[01][0-9]-[0-3][0-9]$"
+  },
+  "google_grupos": {
+    "title": "Google Ads · grupos de anuncios por día",
+    "description": "Solo se usa para repartir entre grupos de anuncios el total de cada campaña.",
+    "source": {
+      "kind": "call",
+      "connector": "Windsor.ai",
+      "tool": "get_data",
+      "args": {
+        "connector": "google_ads",
+        "accounts": [
+          "235-008-6978"
+        ],
+        "date_from": "2026-10-01",
+        "fields": [
+          "date",
+          "campaign_id",
+          "ad_group_name",
+          "cost",
+          "impressions",
+          "clicks",
+          "biddable_app_install_conversions",
+          "biddable_app_post_install_conversions"
+        ]
+      }
     }
-   }
-  }
- },
- "meta_cambios": {
-  "title": "Meta · registro de actividad",
-  "description": "Cambios de presupuesto, estado, segmentación, puja, fechas y anuncios en Meta en los últimos 45 días.",
-  "source": {
-   "kind": "call",
-   "connector": "Windsor.ai",
-   "tool": "get_data",
-   "args": {
-    "connector": "facebook",
-    "accounts": [
-     "301009121185984"
-    ],
-    "date_preset": "last_45dT",
-    "fields": [
-     "activity_event_time",
-     "activity_event_type",
-     "activity_translated_event_type",
-     "activity_object_type",
-     "activity_object_id",
-     "activity_object_name",
-     "activity_extra_data",
-     "activity_actor_name"
-    ],
-    "filters": [
-     [
-      "activity_event_type",
-      "in",
-      "[\"update_ad_set_budget\", \"update_campaign_budget\", \"update_campaign_run_status\", \"update_ad_set_run_status\", \"update_ad_run_status\", \"update_ad_set_target_spec\", \"update_ad_targets_spec\", \"update_ad_set_bid_strategy\", \"update_ad_set_optimization_goal\", \"update_ad_set_duration\", \"create_ad\", \"update_ad_creative\", \"create_campaign_group\", \"create_ad_set\", \"update_audience\"]"
-     ]
-    ]
-   }
-  }
- },
- "google_cambios": {
-  "title": "Google Ads · historial de cambios",
-  "description": "Cambios en Google Ads en los últimos 28 días (Google solo guarda 30 días).",
-  "source": {
-   "kind": "call",
-   "connector": "Windsor.ai",
-   "tool": "get_data",
-   "args": {
-    "connector": "google_ads",
-    "accounts": [
-     "235-008-6978"
-    ],
-    "date_preset": "last_28dT",
-    "fields": [
-     "change_event_change_date_time",
-     "change_event_change_resource_type",
-     "change_event_resource_change_operation",
-     "change_event_changed_fields",
-     "change_event_campaign",
-     "change_event_old_resource",
-     "change_event_new_resource",
-     "change_event_user_email"
-    ]
-   }
-  }
- },
- "meta_anuncios_a": {
-  "title": "Meta Ads · anuncios de la semana actual",
-  "description": "Resultado de cada anuncio de Meta en la semana actual.",
-  "source": {
-   "kind": "call",
-   "connector": "Windsor.ai",
-   "tool": "get_data",
-   "args": {
-    "connector": "facebook",
-    "accounts": [
-     "301009121185984"
-    ],
-    "date_from": "{{a_desde}}",
-    "date_to": "{{a_hasta}}",
-    "fields": [
-     "campaign_id",
-     "ad_id",
-     "ad_name",
-     "spend",
-     "impressions",
-     "clicks",
-     "actions_link_click",
-     "video_thruplay_watched_actions_video_view",
-     "actions_post_engagement",
-     "actions_omni_app_install",
-     "actions_omni_initiated_checkout",
-     "actions_omni_purchase",
-     "action_values_omni_purchase",
-     "actions_lead"
-    ],
-    "filters": [
-     [
-      "spend",
-      "gt",
-      0
-     ]
-    ]
-   },
-   "rules": {
-    "a_desde": {
-     "pattern": "^20[0-9]{2}-[01][0-9]-[0-3][0-9]$"
-    },
-    "a_hasta": {
-     "pattern": "^20[0-9]{2}-[01][0-9]-[0-3][0-9]$"
+  },
+  "dv360_diario": {
+    "title": "DV360 / YouTube · diario por creativo",
+    "description": "Anunciante DV360 702491183 desde el 1 de octubre. Inversión = Total Media Cost (USD).",
+    "source": {
+      "kind": "call",
+      "connector": "Windsor.ai",
+      "tool": "get_data",
+      "args": {
+        "connector": "dv360",
+        "accounts": [
+          "702491183"
+        ],
+        "date_from": "2026-10-01",
+        "fields": [
+          "date",
+          "campaign_id",
+          "campaign",
+          "line_item",
+          "creative_id",
+          "creative",
+          "total_media_cost_usd",
+          "impressions",
+          "clicks",
+          "trueview_views",
+          "complete_views_video"
+        ]
+      }
     }
-   }
-  }
- },
- "meta_estructura": {
-  "title": "Meta Ads · estructura de la cuenta",
-  "description": "A qué campaña pertenece cada anuncio y conjunto de anuncios de Meta desde el 1 de octubre.",
-  "source": {
-   "kind": "call",
-   "connector": "Windsor.ai",
-   "tool": "get_data",
-   "args": {
-    "connector": "facebook",
-    "accounts": [
-     "301009121185984"
-    ],
-    "date_from": "2026-10-01",
-    "fields": [
-     "campaign_id",
-     "adset_id",
-     "ad_id"
-    ],
-    "filters": [
-     [
-      "spend",
-      "gt",
-      0
-     ]
-    ]
-   }
-  }
- },
- "demo_meta_eg": {
-  "title": "Meta · impresiones por género y edad",
-  "description": "Impresiones de cada campaña de Meta por género y edad desde el 1 de octubre.",
-  "source": {
-   "kind": "call",
-   "connector": "Windsor.ai",
-   "tool": "get_data",
-   "args": {
-    "connector": "facebook",
-    "accounts": [
-     "301009121185984"
-    ],
-    "date_from": "2026-10-01",
-    "fields": [
-     "campaign_id",
-     "gender",
-     "age",
-     "impressions"
-    ],
-    "filters": [
-     [
-      "impressions",
-      "gt",
-      0
-     ]
-    ]
-   }
-  }
- },
- "demo_meta_reg": {
-  "title": "Meta · impresiones por provincia",
-  "description": "Impresiones de cada campaña de Meta por provincia desde el 1 de octubre.",
-  "source": {
-   "kind": "call",
-   "connector": "Windsor.ai",
-   "tool": "get_data",
-   "args": {
-    "connector": "facebook",
-    "accounts": [
-     "301009121185984"
-    ],
-    "date_from": "2026-10-01",
-    "fields": [
-     "campaign_id",
-     "region",
-     "impressions"
-    ],
-    "filters": [
-     [
-      "impressions",
-      "gt",
-      0
-     ]
-    ]
-   }
-  }
- },
- "demo_tt_gen": {
-  "title": "TikTok · impresiones por género",
-  "description": "Impresiones de cada campaña de TikTok por género desde el 1 de octubre.",
-  "source": {
-   "kind": "call",
-   "connector": "Windsor.ai",
-   "tool": "get_data",
-   "args": {
-    "connector": "tiktok",
-    "accounts": [
-     "7459827329586626561"
-    ],
-    "date_from": "2026-10-01",
-    "fields": [
-     "campaign_id",
-     "gender",
-     "impressions"
-    ],
-    "filters": [
-     [
-      "impressions",
-      "gt",
-      0
-     ]
-    ]
-   }
-  }
- },
- "demo_tt_edad": {
-  "title": "TikTok · impresiones por edad",
-  "description": "Impresiones de cada campaña de TikTok por edad desde el 1 de octubre.",
-  "source": {
-   "kind": "call",
-   "connector": "Windsor.ai",
-   "tool": "get_data",
-   "args": {
-    "connector": "tiktok",
-    "accounts": [
-     "7459827329586626561"
-    ],
-    "date_from": "2026-10-01",
-    "fields": [
-     "campaign_id",
-     "age",
-     "impressions"
-    ],
-    "filters": [
-     [
-      "impressions",
-      "gt",
-      0
-     ]
-    ]
-   }
-  }
- },
- "demo_tt_prov": {
-  "title": "TikTok · impresiones por provincia",
-  "description": "Impresiones de cada campaña de TikTok por provincia desde el 1 de octubre.",
-  "source": {
-   "kind": "call",
-   "connector": "Windsor.ai",
-   "tool": "get_data",
-   "args": {
-    "connector": "tiktok",
-    "accounts": [
-     "7459827329586626561"
-    ],
-    "date_from": "2026-10-01",
-    "fields": [
-     "campaign_id",
-     "province_name",
-     "impressions"
-    ],
-    "filters": [
-     [
-      "impressions",
-      "gt",
-      0
-     ]
-    ]
-   }
-  }
- },
- "alc_meta_t": {
-  "title": "Meta · alcance acumulado por campaña",
-  "description": "Alcance único y frecuencia de cada campaña de Meta desde el 1 de octubre.",
-  "source": {
-   "kind": "call",
-   "connector": "Windsor.ai",
-   "tool": "get_data",
-   "args": {
-    "connector": "facebook",
-    "accounts": [
-     "301009121185984"
-    ],
-    "date_from": "2026-10-01",
-    "fields": [
-     "campaign_id",
-     "reach",
-     "frequency"
-    ],
-    "filters": [
-     [
-      "spend",
-      "gt",
-      0
-     ]
-    ]
-   }
-  }
- },
- "alc_tt_t": {
-  "title": "TikTok · alcance acumulado por campaña",
-  "description": "Alcance único y frecuencia de cada campaña de TikTok desde el 1 de octubre.",
-  "source": {
-   "kind": "call",
-   "connector": "Windsor.ai",
-   "tool": "get_data",
-   "args": {
-    "connector": "tiktok",
-    "accounts": [
-     "7459827329586626561"
-    ],
-    "date_from": "2026-10-01",
-    "fields": [
-     "campaign_id",
-     "reach",
-     "frequency"
-    ],
-    "filters": [
-     [
-      "spend",
-      "gt",
-      0
-     ]
-    ]
-   }
-  }
- },
- "meta_anuncios_t": {
-  "title": "Meta Ads · anuncios acumulados",
-  "description": "Resultado acumulado de cada anuncio de Meta desde el 1 de octubre, con su alcance.",
-  "source": {
-   "kind": "call",
-   "connector": "Windsor.ai",
-   "tool": "get_data",
-   "args": {
-    "connector": "facebook",
-    "accounts": [
-     "301009121185984"
-    ],
-    "date_from": "2026-10-01",
-    "fields": [
-     "campaign_id",
-     "ad_id",
-     "ad_name",
-     "spend",
-     "impressions",
-     "reach",
-     "clicks",
-     "actions_link_click",
-     "video_thruplay_watched_actions_video_view",
-     "actions_post_engagement",
-     "actions_omni_app_install",
-     "actions_omni_initiated_checkout",
-     "actions_omni_purchase",
-     "action_values_omni_purchase",
-     "actions_lead"
-    ],
-    "filters": [
-     [
-      "spend",
-      "gt",
-      0
-     ]
-    ]
-   }
-  }
- },
- "alc_meta_ads_a": {
-  "title": "Meta · alcance por anuncio (semana actual)",
-  "description": "Alcance de cada anuncio de Meta en la semana actual.",
-  "source": {
-   "kind": "call",
-   "connector": "Windsor.ai",
-   "tool": "get_data",
-   "args": {
-    "connector": "facebook",
-    "accounts": [
-     "301009121185984"
-    ],
-    "date_from": "{{a_desde}}",
-    "date_to": "{{a_hasta}}",
-    "fields": [
-     "ad_id",
-     "reach"
-    ],
-    "filters": [
-     [
-      "spend",
-      "gt",
-      0
-     ]
-    ]
-   },
-   "rules": {
-    "a_desde": {
-     "pattern": "^20[0-9]{2}-[01][0-9]-[0-3][0-9]$"
-    },
-    "a_hasta": {
-     "pattern": "^20[0-9]{2}-[01][0-9]-[0-3][0-9]$"
+  },
+  "alc_meta_a": {
+    "title": "Meta · alcance por campaña (semana actual)",
+    "description": "Alcance único y frecuencia de cada campaña de Meta en la semana actual.",
+    "source": {
+      "kind": "call",
+      "connector": "Windsor.ai",
+      "tool": "get_data",
+      "args": {
+        "connector": "facebook",
+        "accounts": [
+          "301009121185984"
+        ],
+        "date_from": "{{a_desde}}",
+        "date_to": "{{a_hasta}}",
+        "fields": [
+          "campaign_id",
+          "reach",
+          "impressions",
+          "frequency"
+        ],
+        "filters": [
+          [
+            "spend",
+            "gt",
+            0
+          ]
+        ]
+      },
+      "rules": {
+        "a_desde": {
+          "pattern": "^20[0-9]{2}-[01][0-9]-[0-3][0-9]$"
+        },
+        "a_hasta": {
+          "pattern": "^20[0-9]{2}-[01][0-9]-[0-3][0-9]$"
+        }
+      }
     }
-   }
-  }
- },
- "alc_tt_ads_a": {
-  "title": "TikTok · alcance por anuncio (semana actual)",
-  "description": "Alcance de cada anuncio de TikTok en la semana actual.",
-  "source": {
-   "kind": "call",
-   "connector": "Windsor.ai",
-   "tool": "get_data",
-   "args": {
-    "connector": "tiktok",
-    "accounts": [
-     "7459827329586626561"
-    ],
-    "date_from": "{{a_desde}}",
-    "date_to": "{{a_hasta}}",
-    "fields": [
-     "ad_id",
-     "reach"
-    ],
-    "filters": [
-     [
-      "spend",
-      "gt",
-      0
-     ]
-    ]
-   },
-   "rules": {
-    "a_desde": {
-     "pattern": "^20[0-9]{2}-[01][0-9]-[0-3][0-9]$"
-    },
-    "a_hasta": {
-     "pattern": "^20[0-9]{2}-[01][0-9]-[0-3][0-9]$"
+  },
+  "alc_meta_b": {
+    "title": "Meta · alcance por campaña (semana anterior)",
+    "description": "Alcance único y frecuencia de cada campaña de Meta en la semana de comparación.",
+    "source": {
+      "kind": "call",
+      "connector": "Windsor.ai",
+      "tool": "get_data",
+      "args": {
+        "connector": "facebook",
+        "accounts": [
+          "301009121185984"
+        ],
+        "date_from": "{{b_desde}}",
+        "date_to": "{{b_hasta}}",
+        "fields": [
+          "campaign_id",
+          "reach",
+          "impressions",
+          "frequency"
+        ],
+        "filters": [
+          [
+            "spend",
+            "gt",
+            0
+          ]
+        ]
+      },
+      "rules": {
+        "b_desde": {
+          "pattern": "^20[0-9]{2}-[01][0-9]-[0-3][0-9]$"
+        },
+        "b_hasta": {
+          "pattern": "^20[0-9]{2}-[01][0-9]-[0-3][0-9]$"
+        }
+      }
     }
-   }
+  },
+  "alc_tt_a": {
+    "title": "TikTok · alcance por campaña (semana actual)",
+    "description": "Alcance único y frecuencia de cada campaña de TikTok en la semana actual.",
+    "source": {
+      "kind": "call",
+      "connector": "Windsor.ai",
+      "tool": "get_data",
+      "args": {
+        "connector": "tiktok",
+        "accounts": [
+          "7459827329586626561"
+        ],
+        "date_from": "{{a_desde}}",
+        "date_to": "{{a_hasta}}",
+        "fields": [
+          "campaign_id",
+          "reach",
+          "impressions",
+          "frequency"
+        ],
+        "filters": [
+          [
+            "spend",
+            "gt",
+            0
+          ]
+        ]
+      },
+      "rules": {
+        "a_desde": {
+          "pattern": "^20[0-9]{2}-[01][0-9]-[0-3][0-9]$"
+        },
+        "a_hasta": {
+          "pattern": "^20[0-9]{2}-[01][0-9]-[0-3][0-9]$"
+        }
+      }
+    }
+  },
+  "alc_tt_b": {
+    "title": "TikTok · alcance por campaña (semana anterior)",
+    "description": "Alcance único y frecuencia de cada campaña de TikTok en la semana de comparación.",
+    "source": {
+      "kind": "call",
+      "connector": "Windsor.ai",
+      "tool": "get_data",
+      "args": {
+        "connector": "tiktok",
+        "accounts": [
+          "7459827329586626561"
+        ],
+        "date_from": "{{b_desde}}",
+        "date_to": "{{b_hasta}}",
+        "fields": [
+          "campaign_id",
+          "reach",
+          "impressions",
+          "frequency"
+        ],
+        "filters": [
+          [
+            "spend",
+            "gt",
+            0
+          ]
+        ]
+      },
+      "rules": {
+        "b_desde": {
+          "pattern": "^20[0-9]{2}-[01][0-9]-[0-3][0-9]$"
+        },
+        "b_hasta": {
+          "pattern": "^20[0-9]{2}-[01][0-9]-[0-3][0-9]$"
+        }
+      }
+    }
+  },
+  "meta_cambios": {
+    "title": "Meta · registro de actividad",
+    "description": "Cambios de presupuesto, estado, segmentación, puja, fechas y anuncios en Meta en los últimos 45 días.",
+    "source": {
+      "kind": "call",
+      "connector": "Windsor.ai",
+      "tool": "get_data",
+      "args": {
+        "connector": "facebook",
+        "accounts": [
+          "301009121185984"
+        ],
+        "date_preset": "last_45dT",
+        "fields": [
+          "activity_event_time",
+          "activity_event_type",
+          "activity_translated_event_type",
+          "activity_object_type",
+          "activity_object_id",
+          "activity_object_name",
+          "activity_extra_data",
+          "activity_actor_name"
+        ],
+        "filters": [
+          [
+            "activity_event_type",
+            "in",
+            "[\"update_ad_set_budget\", \"update_campaign_budget\", \"update_campaign_run_status\", \"update_ad_set_run_status\", \"update_ad_run_status\", \"update_ad_set_target_spec\", \"update_ad_targets_spec\", \"update_ad_set_bid_strategy\", \"update_ad_set_optimization_goal\", \"update_ad_set_duration\", \"create_ad\", \"update_ad_creative\", \"create_campaign_group\", \"create_ad_set\", \"update_audience\"]"
+          ]
+        ]
+      }
+    }
+  },
+  "google_cambios": {
+    "title": "Google Ads · historial de cambios",
+    "description": "Cambios en Google Ads en los últimos 28 días (Google solo guarda 30 días).",
+    "source": {
+      "kind": "call",
+      "connector": "Windsor.ai",
+      "tool": "get_data",
+      "args": {
+        "connector": "google_ads",
+        "accounts": [
+          "235-008-6978"
+        ],
+        "date_preset": "last_28dT",
+        "fields": [
+          "change_event_change_date_time",
+          "change_event_change_resource_type",
+          "change_event_resource_change_operation",
+          "change_event_changed_fields",
+          "change_event_campaign",
+          "change_event_old_resource",
+          "change_event_new_resource",
+          "change_event_user_email"
+        ]
+      }
+    }
+  },
+  "meta_anuncios_a": {
+    "title": "Meta Ads · anuncios de la semana actual",
+    "description": "Resultado de cada anuncio de Meta en la semana actual.",
+    "source": {
+      "kind": "call",
+      "connector": "Windsor.ai",
+      "tool": "get_data",
+      "args": {
+        "connector": "facebook",
+        "accounts": [
+          "301009121185984"
+        ],
+        "date_from": "{{a_desde}}",
+        "date_to": "{{a_hasta}}",
+        "fields": [
+          "campaign_id",
+          "ad_id",
+          "ad_name",
+          "spend",
+          "impressions",
+          "clicks",
+          "actions_link_click",
+          "video_thruplay_watched_actions_video_view",
+          "actions_post_engagement",
+          "actions_omni_app_install",
+          "actions_omni_initiated_checkout",
+          "actions_omni_purchase",
+          "action_values_omni_purchase",
+          "actions_lead"
+        ],
+        "filters": [
+          [
+            "spend",
+            "gt",
+            0
+          ]
+        ]
+      },
+      "rules": {
+        "a_desde": {
+          "pattern": "^20[0-9]{2}-[01][0-9]-[0-3][0-9]$"
+        },
+        "a_hasta": {
+          "pattern": "^20[0-9]{2}-[01][0-9]-[0-3][0-9]$"
+        }
+      }
+    }
+  },
+  "meta_estructura": {
+    "title": "Meta Ads · estructura de la cuenta",
+    "description": "A qué campaña pertenece cada anuncio y conjunto de anuncios de Meta desde el 1 de octubre.",
+    "source": {
+      "kind": "call",
+      "connector": "Windsor.ai",
+      "tool": "get_data",
+      "args": {
+        "connector": "facebook",
+        "accounts": [
+          "301009121185984"
+        ],
+        "date_from": "2026-10-01",
+        "fields": [
+          "campaign_id",
+          "adset_id",
+          "ad_id"
+        ],
+        "filters": [
+          [
+            "spend",
+            "gt",
+            0
+          ]
+        ]
+      }
+    }
+  },
+  "demo_meta_eg": {
+    "title": "Meta · impresiones por género y edad",
+    "description": "Impresiones de cada campaña de Meta por género y edad desde el 1 de octubre.",
+    "source": {
+      "kind": "call",
+      "connector": "Windsor.ai",
+      "tool": "get_data",
+      "args": {
+        "connector": "facebook",
+        "accounts": [
+          "301009121185984"
+        ],
+        "date_from": "2026-10-01",
+        "fields": [
+          "campaign_id",
+          "gender",
+          "age",
+          "impressions"
+        ],
+        "filters": [
+          [
+            "impressions",
+            "gt",
+            0
+          ]
+        ]
+      }
+    }
+  },
+  "demo_meta_reg": {
+    "title": "Meta · impresiones por provincia",
+    "description": "Impresiones de cada campaña de Meta por provincia desde el 1 de octubre.",
+    "source": {
+      "kind": "call",
+      "connector": "Windsor.ai",
+      "tool": "get_data",
+      "args": {
+        "connector": "facebook",
+        "accounts": [
+          "301009121185984"
+        ],
+        "date_from": "2026-10-01",
+        "fields": [
+          "campaign_id",
+          "region",
+          "impressions"
+        ],
+        "filters": [
+          [
+            "impressions",
+            "gt",
+            0
+          ]
+        ]
+      }
+    }
+  },
+  "demo_tt_gen": {
+    "title": "TikTok · impresiones por género",
+    "description": "Impresiones de cada campaña de TikTok por género desde el 1 de octubre.",
+    "source": {
+      "kind": "call",
+      "connector": "Windsor.ai",
+      "tool": "get_data",
+      "args": {
+        "connector": "tiktok",
+        "accounts": [
+          "7459827329586626561"
+        ],
+        "date_from": "2026-10-01",
+        "fields": [
+          "campaign_id",
+          "gender",
+          "impressions"
+        ],
+        "filters": [
+          [
+            "impressions",
+            "gt",
+            0
+          ]
+        ]
+      }
+    }
+  },
+  "demo_tt_edad": {
+    "title": "TikTok · impresiones por edad",
+    "description": "Impresiones de cada campaña de TikTok por edad desde el 1 de octubre.",
+    "source": {
+      "kind": "call",
+      "connector": "Windsor.ai",
+      "tool": "get_data",
+      "args": {
+        "connector": "tiktok",
+        "accounts": [
+          "7459827329586626561"
+        ],
+        "date_from": "2026-10-01",
+        "fields": [
+          "campaign_id",
+          "age",
+          "impressions"
+        ],
+        "filters": [
+          [
+            "impressions",
+            "gt",
+            0
+          ]
+        ]
+      }
+    }
+  },
+  "demo_tt_prov": {
+    "title": "TikTok · impresiones por provincia",
+    "description": "Impresiones de cada campaña de TikTok por provincia desde el 1 de octubre.",
+    "source": {
+      "kind": "call",
+      "connector": "Windsor.ai",
+      "tool": "get_data",
+      "args": {
+        "connector": "tiktok",
+        "accounts": [
+          "7459827329586626561"
+        ],
+        "date_from": "2026-10-01",
+        "fields": [
+          "campaign_id",
+          "province_name",
+          "impressions"
+        ],
+        "filters": [
+          [
+            "impressions",
+            "gt",
+            0
+          ]
+        ]
+      }
+    }
+  },
+  "alc_meta_t": {
+    "title": "Meta · alcance acumulado por campaña",
+    "description": "Alcance único y frecuencia de cada campaña de Meta desde el 1 de octubre.",
+    "source": {
+      "kind": "call",
+      "connector": "Windsor.ai",
+      "tool": "get_data",
+      "args": {
+        "connector": "facebook",
+        "accounts": [
+          "301009121185984"
+        ],
+        "date_from": "2026-10-01",
+        "fields": [
+          "campaign_id",
+          "reach",
+          "frequency"
+        ],
+        "filters": [
+          [
+            "spend",
+            "gt",
+            0
+          ]
+        ]
+      }
+    }
+  },
+  "alc_tt_t": {
+    "title": "TikTok · alcance acumulado por campaña",
+    "description": "Alcance único y frecuencia de cada campaña de TikTok desde el 1 de octubre.",
+    "source": {
+      "kind": "call",
+      "connector": "Windsor.ai",
+      "tool": "get_data",
+      "args": {
+        "connector": "tiktok",
+        "accounts": [
+          "7459827329586626561"
+        ],
+        "date_from": "2026-10-01",
+        "fields": [
+          "campaign_id",
+          "reach",
+          "frequency"
+        ],
+        "filters": [
+          [
+            "spend",
+            "gt",
+            0
+          ]
+        ]
+      }
+    }
+  },
+  "meta_anuncios_t": {
+    "title": "Meta Ads · anuncios acumulados",
+    "description": "Resultado acumulado de cada anuncio de Meta desde el 1 de octubre, con su alcance.",
+    "source": {
+      "kind": "call",
+      "connector": "Windsor.ai",
+      "tool": "get_data",
+      "args": {
+        "connector": "facebook",
+        "accounts": [
+          "301009121185984"
+        ],
+        "date_from": "2026-10-01",
+        "fields": [
+          "campaign_id",
+          "ad_id",
+          "ad_name",
+          "spend",
+          "impressions",
+          "reach",
+          "clicks",
+          "actions_link_click",
+          "video_thruplay_watched_actions_video_view",
+          "actions_post_engagement",
+          "actions_omni_app_install",
+          "actions_omni_initiated_checkout",
+          "actions_omni_purchase",
+          "action_values_omni_purchase",
+          "actions_lead"
+        ],
+        "filters": [
+          [
+            "spend",
+            "gt",
+            0
+          ]
+        ]
+      }
+    }
+  },
+  "alc_meta_ads_a": {
+    "title": "Meta · alcance por anuncio (semana actual)",
+    "description": "Alcance de cada anuncio de Meta en la semana actual.",
+    "source": {
+      "kind": "call",
+      "connector": "Windsor.ai",
+      "tool": "get_data",
+      "args": {
+        "connector": "facebook",
+        "accounts": [
+          "301009121185984"
+        ],
+        "date_from": "{{a_desde}}",
+        "date_to": "{{a_hasta}}",
+        "fields": [
+          "ad_id",
+          "reach"
+        ],
+        "filters": [
+          [
+            "spend",
+            "gt",
+            0
+          ]
+        ]
+      },
+      "rules": {
+        "a_desde": {
+          "pattern": "^20[0-9]{2}-[01][0-9]-[0-3][0-9]$"
+        },
+        "a_hasta": {
+          "pattern": "^20[0-9]{2}-[01][0-9]-[0-3][0-9]$"
+        }
+      }
+    }
+  },
+  "alc_tt_ads_a": {
+    "title": "TikTok · alcance por anuncio (semana actual)",
+    "description": "Alcance de cada anuncio de TikTok en la semana actual.",
+    "source": {
+      "kind": "call",
+      "connector": "Windsor.ai",
+      "tool": "get_data",
+      "args": {
+        "connector": "tiktok",
+        "accounts": [
+          "7459827329586626561"
+        ],
+        "date_from": "{{a_desde}}",
+        "date_to": "{{a_hasta}}",
+        "fields": [
+          "ad_id",
+          "reach"
+        ],
+        "filters": [
+          [
+            "spend",
+            "gt",
+            0
+          ]
+        ]
+      },
+      "rules": {
+        "a_desde": {
+          "pattern": "^20[0-9]{2}-[01][0-9]-[0-3][0-9]$"
+        },
+        "a_hasta": {
+          "pattern": "^20[0-9]{2}-[01][0-9]-[0-3][0-9]$"
+        }
+      }
+    }
+  },
+  "alc_tt_ads_t": {
+    "title": "TikTok · alcance acumulado por anuncio",
+    "description": "Alcance de cada anuncio de TikTok desde el 1 de octubre.",
+    "source": {
+      "kind": "call",
+      "connector": "Windsor.ai",
+      "tool": "get_data",
+      "args": {
+        "connector": "tiktok",
+        "accounts": [
+          "7459827329586626561"
+        ],
+        "date_from": "2026-10-01",
+        "fields": [
+          "ad_id",
+          "reach"
+        ],
+        "filters": [
+          [
+            "spend",
+            "gt",
+            0
+          ]
+        ]
+      }
+    }
+  },
+  "mapeo": {
+    "title": "Mapeo de campañas a flows",
+    "description": "Qué campaña de cada plataforma corresponde a qué línea de los flows (objetivo, fechas e inversión del flow).",
+    "source": {
+      "kind": "file",
+      "format": "json",
+      "url": "data/mapeo_flows.json"
+    }
+  },
+  "miniaturas": {
+    "title": "Arte de los anuncios",
+    "description": "Imagen de cada anuncio de Meta y TikTok guardada el 8 de diciembre.",
+    "source": {
+      "kind": "file",
+      "format": "json",
+      "url": "data/miniaturas.json"
+    }
+  },
+  "notas_opt": {
+    "title": "Análisis de optimizaciones del equipo",
+    "description": "Motivo, objetivo buscado y conclusión que el equipo escribe para cada optimización.",
+    "source": {
+      "kind": "store",
+      "path": "data/registro/notas"
+    }
+  },
+  "registro_manual": {
+    "title": "Optimizaciones registradas por el equipo",
+    "description": "Acciones que el equipo registra desde el formulario del dashboard.",
+    "source": {
+      "kind": "store",
+      "path": "data/registro/optimizaciones"
+    }
   }
- },
- "alc_tt_ads_t": {
-  "title": "TikTok · alcance acumulado por anuncio",
-  "description": "Alcance de cada anuncio de TikTok desde el 1 de octubre.",
-  "source": {
-   "kind": "call",
-   "connector": "Windsor.ai",
-   "tool": "get_data",
-   "args": {
-    "connector": "tiktok",
-    "accounts": [
-     "7459827329586626561"
-    ],
-    "date_from": "2026-10-01",
-    "fields": [
-     "ad_id",
-     "reach"
-    ],
-    "filters": [
-     [
-      "spend",
-      "gt",
-      0
-     ]
-    ]
-   }
-  }
- },
- "mapeo": {
-  "title": "Mapeo de campañas a flows",
-  "description": "Qué campaña de cada plataforma corresponde a qué línea de los flows (objetivo, fechas e inversión del flow).",
-  "source": {
-   "kind": "file",
-   "format": "json",
-   "url": "data/mapeo_flows.json"
-  }
- },
- "miniaturas": {
-  "title": "Arte de los anuncios",
-  "description": "Imagen de cada anuncio de Meta y TikTok guardada el 8 de diciembre.",
-  "source": {
-   "kind": "file",
-   "format": "json",
-   "url": "data/miniaturas.json"
-  }
- },
- "notas_opt": {
-  "title": "Análisis de optimizaciones del equipo",
-  "description": "Motivo, objetivo buscado y conclusión que el equipo escribe para cada optimización.",
-  "source": {
-   "kind": "store",
-   "path": "data/registro/notas"
-  }
- },
- "registro_manual": {
-  "title": "Optimizaciones registradas por el equipo",
-  "description": "Acciones que el equipo registra desde el formulario del dashboard.",
-  "source": {
-   "kind": "store",
-   "path": "data/registro/optimizaciones"
-  }
- }
 }

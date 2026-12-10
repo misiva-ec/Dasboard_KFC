@@ -52,6 +52,9 @@ def test_queries_pin_accounts_fields_and_separate_weekly_reach(setup):
     assert work["alc_meta_a"][0] != work["alc_meta_b"][0]
     assert "date" not in work["alc_meta_a"][1]["fields"]
     assert "biddable_app_install_conversions" in work["google_diario"][1]["fields"]
+    # Delivery with zero spend must survive the upstream query, not just the UI.
+    for dataset in ("meta_diario", "tiktok_diario", "google_diario", "google_grupos"):
+        assert not work[dataset][1].get("filters")
 
 
 def test_failed_source_keeps_last_valid_cut(setup, monkeypatch):
