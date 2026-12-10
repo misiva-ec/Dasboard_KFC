@@ -27,6 +27,9 @@ logger = logging.getLogger(__name__)
 DEFINITIONS = json.loads((Path(__file__).parent / "data/juan_valdez_datasets.json").read_text())
 DEFINITIONS = {k: v for k, v in DEFINITIONS.items() if v["source"]["kind"] == "call"}
 DATE_KEYS = ("a_desde", "a_hasta", "b_desde", "b_hasta")
+SUMMARY_KEYS = ("resumen_desde", "resumen_hasta")
+SUMMARY_SOURCES = frozenset({"alc_meta_t", "alc_tt_t", "demo_meta_eg", "demo_meta_reg",
+                             "demo_tt_gen", "demo_tt_edad", "demo_tt_prov", "meta_anuncios_t", "alc_tt_ads_t"})
 _guard = threading.Lock()
 _active: set[str] = set()
 _source_locks: dict[str, threading.Lock] = {}
@@ -56,24 +59,33 @@ def today() -> date:
 
 def default_periods() -> dict[str, str]:
     monday = today() - timedelta(days=today().weekday())
-    return dict(zip(DATE_KEYS, [(monday - timedelta(days=n)).isoformat() for n in (7, 1, 14, 8)]))
+    return {**dict(zip(DATE_KEYS, [(monday - timedelta(days=n)).isoformat() for n in (7, 1, 14, 8)])),
+            "resumen_desde": "2026-10-01", "resumen_hasta": today().isoformat()}
 
 
 def validate_periods(periods: dict | None) -> dict[str, str]:
     if not periods:
         return default_periods()
-    if set(periods) != set(DATE_KEYS):
+    values = {key: value for key, value in periods.items() if value is not None}
+    if set(values) - set(DATE_KEYS + SUMMARY_KEYS):
+        raise ValueError("Los campos del periodo no son válidos.")
+    if set(values).intersection(DATE_KEYS) and not set(DATE_KEYS).issubset(values):
         raise ValueError("Indica las cuatro fechas del comparativo.")
-    parsed = {key: date.fromisoformat(str(value)) for key, value in periods.items()}
+    if set(values).intersection(SUMMARY_KEYS) and not set(SUMMARY_KEYS).issubset(values):
+        raise ValueError("Indica las dos fechas del resumen.")
+    parsed = {key: date.fromisoformat(str(value)) for key, value in {**default_periods(), **values}.items()}
     for start, end in (("a_desde", "a_hasta"), ("b_desde", "b_hasta")):
         if not date(2026, 9, 1) <= parsed[start] <= parsed[end] <= today():
             raise ValueError("Las fechas deben estar entre septiembre de 2026 y hoy, en orden.")
         if (parsed[end] - parsed[start]).days > 92:
             raise ValueError("Cada periodo puede abarcar como máximo 93 días.")
+    if not date(2026, 10, 1) <= parsed["resumen_desde"] <= parsed["resumen_hasta"] <= today():
+        raise ValueError("Las fechas del resumen deben estar entre el 1 de octubre de 2026 y hoy, en orden.")
     return {key: value.isoformat() for key, value in parsed.items()}
 
 
 def queries(periods: dict[str, str], options: ReportOptions | None = None) -> dict[str, tuple[str, dict]]:
+    periods = validate_periods(periods)
     options = options or report_options()
     accounts = {"facebook": options.meta, "tiktok": options.tiktok, "google_ads": options.google, "dv360": options.dv360}
     result = {}
@@ -83,6 +95,8 @@ def queries(periods: dict[str, str], options: ReportOptions | None = None) -> di
         for key in ("date_from", "date_to"):
             if key in args and args[key].startswith("{{"):
                 args[key] = periods[args[key].strip("{}")]
+        if dataset in SUMMARY_SOURCES and (periods["resumen_desde"] != "2026-10-01" or periods["resumen_hasta"] != today().isoformat()):
+            args["date_from"], args["date_to"] = periods["resumen_desde"], periods["resumen_hasta"]
         if args["connector"] == "facebook":
             args["options"] = {"facebook": {"attribution_window": options.attribution}}
         # Rolling sources retain yesterday's valid cut while today's refresh runs.

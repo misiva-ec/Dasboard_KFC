@@ -23,20 +23,24 @@ refresh_limiter = InMemoryRateLimiter(1, 60)
 
 class Periods(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    a_desde: date
-    a_hasta: date
-    b_desde: date
-    b_hasta: date
+    a_desde: Optional[date] = None
+    a_hasta: Optional[date] = None
+    b_desde: Optional[date] = None
+    b_hasta: Optional[date] = None
+    resumen_desde: Optional[date] = None
+    resumen_hasta: Optional[date] = None
 
     @model_validator(mode="after")
     def valid_dates(self):
-        validate_periods(self.model_dump())
+        validate_periods(self.model_dump(exclude_none=True))
         return self
 
 
 def period_query(a_desde: Optional[date] = None, a_hasta: Optional[date] = None,
-                 b_desde: Optional[date] = None, b_hasta: Optional[date] = None):
-    values = {"a_desde": a_desde, "a_hasta": a_hasta, "b_desde": b_desde, "b_hasta": b_hasta}
+                 b_desde: Optional[date] = None, b_hasta: Optional[date] = None,
+                 resumen_desde: Optional[date] = None, resumen_hasta: Optional[date] = None):
+    values = {"a_desde": a_desde, "a_hasta": a_hasta, "b_desde": b_desde, "b_hasta": b_hasta,
+              "resumen_desde": resumen_desde, "resumen_hasta": resumen_hasta}
     try:
         return validate_periods({k: v for k, v in values.items() if v is not None})
     except ValueError as exc:
@@ -55,7 +59,7 @@ def report(response: Response, periods: dict = Depends(period_query),
 def refresh(periods: Periods, user: AuthUser = Depends(require_dashboard_role),
             settings: Settings = Depends(get_settings)):
     refresh_limiter.check(user.oid or user.email or "editor")
-    started = start_refresh(settings, periods.model_dump(), force=True)
+    started = start_refresh(settings, validate_periods(periods.model_dump(exclude_none=True)), force=True)
     return {"refreshing": True, "started": started}
 
 

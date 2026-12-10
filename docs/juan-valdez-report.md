@@ -4,7 +4,8 @@ Integra el ZIP `jv-dashboard-juan-valdez.zip` (diciembre de 2026) en MKP ONE. In
 resumen de campañas, comparación semanal, creatividades y registro de optimizaciones.
 
 Las 24 consultas están fijadas en `app/data/juan_valdez_datasets.json`: el cliente
-solo puede elegir las cuatro fechas del comparativo, nunca campos, cuentas ni URLs.
+solo puede elegir las fechas del resumen y del comparativo, nunca campos,
+cuentas ni URLs.
 Se verificaron las 24 consultas con Windsor real el 10 de diciembre de 2026.
 Meta usa `7d_click,1d_view`; `select_accounts` limita cada conector a su cuenta.
 El alcance se consulta por periodo, sin sumar los alcances diarios o semanales.
@@ -102,8 +103,25 @@ sus columnas JSON. El frontend lo consulta cada minuto (cada 10 segundos si hay
 un refresco en marcha), descarga datos solo al cambiar la revisión y conserva
 el último corte ante fallos de red. Los tokens revocados también invalidan `status`.
 
-Las fechas opcionales del GET son `a_desde`, `a_hasta`, `b_desde`, `b_hasta`.
-Se envían las cuatro o ninguna. `refresh` recibe esas cuatro fechas como JSON.
+Las fechas opcionales del GET son `a_desde`, `a_hasta`, `b_desde`, `b_hasta`,
+`resumen_desde` y `resumen_hasta`. Las cuatro del comparativo se envían juntas o
+se omiten; las dos del resumen también se envían juntas o se omiten. La respuesta
+normaliza siempre las seis en `periods`. `refresh` acepta el mismo contrato como
+JSON y mantiene la compatibilidad con clientes anteriores de cuatro fechas.
+
+El resumen predeterminado abarca del 01/10/2026 a hoy, en Ecuador. Su filtro es
+independiente del comparativo semanal. Las nueve fuentes agregadas del resumen
+(alcance por campaña de Meta/TikTok, cinco demografías, anuncios Meta y alcance
+por anuncio TikTok) consultan exactamente el rango elegido. Nunca se suma alcance
+diario. Las fuentes diarias y los historiales conservan todo el periodo de la
+campaña para permitir comparaciones y conservar los registros de cambios.
+
+Los rangos personalizados usan claves de caché distintas para esas nueve fuentes;
+un alcance del acumulado nunca se utiliza como respaldo de un rango diferente.
+Si falta el corte elegido se devuelve pendiente y se prepara en segundo plano.
+Los cortes se refrescan al vencer su TTL mediante el sondeo normal. El rango
+predeterminado reutiliza las firmas móviles existentes y el cron sigue preparando
+24 fuentes cada quince minutos.
 Los registros reciben `{kind: "notes"|"optimizations", payload: {...}}`.
 Las consultas de fechas inválidas se rechazan y los enlaces revocados dan 404.
 

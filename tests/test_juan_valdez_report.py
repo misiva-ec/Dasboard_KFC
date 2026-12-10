@@ -338,3 +338,73 @@ def test_source_refresh_does_not_schedule_legacy_analysis(setup, monkeypatch):
     monkeypatch.setattr(analysis, 'refresh_weekly_analysis', forbidden)
     report.refresh_report(get_settings())
     assert set(refreshed) == set(report.queries(report.default_periods()))
+
+
+def test_summary_dates_change_only_summary_source_bundles(setup):
+    defaults = report.default_periods()
+    assert defaults['resumen_desde'] == '2026-10-01' and defaults['resumen_hasta'] == '2026-12-10'
+    chosen = report.validate_periods({'resumen_desde': '2026-11-01', 'resumen_hasta': '2026-11-15'})
+    assert {k: chosen[k] for k in report.DATE_KEYS} == {k: defaults[k] for k in report.DATE_KEYS}
+    old, new = report.queries(defaults), report.queries(chosen)
+    assert len(old) == len(new) == 24
+    changed = {name for name in old if old[name][0] != new[name][0]}
+    assert changed == report.SUMMARY_SOURCES
+    for name in report.SUMMARY_SOURCES:
+        assert new[name][1]['date_from'] == '2026-11-01' and new[name][1]['date_to'] == '2026-11-15'
+    assert new['meta_diario'] == old['meta_diario'] and new['meta_cambios'] == old['meta_cambios']
+    assert new['alc_meta_a'][1]['date_from'] == '2026-11-30'
+    # A legacy request reuses the existing healthy default cache, including rolling source signatures.
+    legacy = report.validate_periods({k: defaults[k] for k in report.DATE_KEYS})
+    assert legacy == defaults and report.queries(legacy) == old
+    assert 'date_to' not in old['alc_meta_t'][1]
+
+
+@pytest.mark.parametrize('params', [
+    {'resumen_desde': '2026-11-01'},
+    {'resumen_hasta': '2026-11-15'},
+    {'resumen_desde': '2026-11-15', 'resumen_hasta': '2026-11-01'},
+    {'resumen_desde': '2026-09-30', 'resumen_hasta': '2026-11-15'},
+    {'resumen_desde': '2026-11-01', 'resumen_hasta': '2026-12-11'},
+])
+def test_summary_dates_are_validated_in_get_status_and_refresh(setup, params):
+    _, client = setup
+    headers = {'Authorization': 'Bearer local-dev-admin'}
+    for path in ('/api/juan-valdez/report', '/api/juan-valdez/report/status'):
+        assert client.get(path, headers=headers, params=params).status_code == 422
+    assert client.post('/api/juan-valdez/report/refresh', headers=headers, json=params).status_code == 422
+
+
+def test_custom_summary_uses_own_cache_and_matches_public_private_status(setup, monkeypatch):
+    sessions, client = setup
+    seed(sessions)
+    params = {'resumen_desde': '2026-11-01', 'resumen_hasta': '2026-11-15'}
+    normalized = report.validate_periods(params)
+    with sessions() as db:
+        default_key, _ = report.queries(report.default_periods())['alc_meta_t']
+        db.get(ReportSource, default_key).rows = [{'campaign_id': 'a', 'reach': 99999}]
+        daily_key, _ = report.queries(report.default_periods())['meta_diario']
+        db.get(ReportSource, daily_key).rows = [{'campaign_id': 'a', 'date': '2026-10-01', 'spend': 10}]
+        db.commit()
+        missing = report.read_report(db, get_settings(), normalized)
+        assert missing['datasets']['alc_meta_t']['status'] == 'loading'
+        assert missing['datasets']['alc_meta_t']['data'] == []  # Never leak default-range reach into a chosen range.
+        assert missing['datasets']['meta_diario']['data'][0]['date'] == '2026-10-01'
+        for name, (key, args) in report.queries(normalized).items():
+            if name in report.SUMMARY_SOURCES:
+                db.add(ReportSource(key=key, dataset=name, args=args, rows=[], updated_at=utcnow(), checked_at=utcnow()))
+        db.commit()
+        full = report.read_report(db, get_settings(), normalized)
+        status = report.read_report_status(db, get_settings(), normalized)
+        assert full['periods'] == status['periods'] == normalized
+        assert full['revision'] == status['revision'] and not status['pending']
+    headers = {'Authorization': 'Bearer local-dev-admin'}
+    shared = client.post('/api/juan-valdez/report/share', headers=headers).json()
+    base = '/api/public/juan-valdez/' + shared['shareToken'] + '/report'
+    public, public_status = client.get(base, params=params), client.get(base + '/status', params=params)
+    assert public.status_code == public_status.status_code == 200
+    assert public.json()['periods'] == normalized
+    assert public.json()['revision'] == public_status.json()['revision']
+    refreshed = []
+    monkeypatch.setattr('app.juan_valdez_report_router.start_refresh', lambda settings, dates, **kwargs: refreshed.append(dates) or True)
+    result = client.post('/api/juan-valdez/report/refresh', headers=headers, json=normalized)
+    assert result.status_code == 202 and refreshed == [normalized]
